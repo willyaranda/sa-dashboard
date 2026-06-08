@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard · Agrupación 2027</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <style>
+    [x-cloak] { display: none; }
+    .tab-btn.active  { @apply bg-white text-blue-700 shadow font-semibold; }
+    .stat-card       { @apply bg-white rounded-2xl shadow p-5 flex flex-col gap-1; }
+    .pill            { @apply inline-block rounded-full px-2 py-0.5 text-xs font-medium; }
+    /* status colours */
+    .s-realizado       { background:#d1fae5; color:#065f46; }
+    .s-en-progreso     { background:#dbeafe; color:#1e40af; }
+    .s-pendiente       { background:#f3f4f6; color:#374151; }
+    .s-parcialmente    { background:#fef9c3; color:#854d0e; }
+    .s-bloqueo-ext     { background:#fee2e2; color:#991b1b; }
+    .s-bloqueo-int     { background:#fce7f3; color:#9d174d; }
+    .s-no-cumplido     { background:#fef2f2; color:#7f1d1d; }
+    .s-finalizado      { background:#d1fae5; color:#065f46; }
+    .s-en-ejecucion    { background:#dbeafe; color:#1e40af; }
+    .s-terminado       { background:#d1fae5; color:#065f46; }
+    /* new presupuesto statuses */
+    .s-rechazado       { background:#fee2e2; color:#991b1b; }
+    .s-adjudicacion    { background:#e0f2fe; color:#075985; }
+    .s-licitacion      { background:#fef9c3; color:#854d0e; }
+    .s-concejalía      { background:#fefce8; color:#713f12; }
+    .s-contrato-menor  { background:#dbeafe; color:#1e40af; }
+    .s-pres2026        { background:#111827; color:#ffffff; }
+    .s-pres2025        { background:#111827; color:#ffffff; }
+    canvas             { max-height: 320px; }
+    .table-row:hover   { background: #f0f9ff; }
+    /* sortable headers */
+    th[data-col]       { cursor: pointer; user-select: none; white-space: nowrap; }
+    th[data-col]:hover { background: #e2e8f0; }
+    th[data-col]::after         { content: ' ⇅'; opacity: .35; font-size: .7em; }
+    th[data-col].sort-asc::after  { content: ' ▲'; opacity: 1; }
+    th[data-col].sort-desc::after { content: ' ▼'; opacity: 1; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen">
+
+<!-- ── Header ─────────────────────────────────────────────────────────── -->
+<header class="bg-blue-800 text-white px-6 py-4 shadow-lg">
+  <div class="max-w-7xl mx-auto flex items-center gap-4">
+    <div>
+      <h1 class="text-xl font-bold leading-tight">Agrupación 2027 · Seguimiento de gestión municipal</h1>
+      <p class="text-blue-200 text-sm">Programa electoral · Presupuesto 2024-2025-2026</p>
+    </div>
+    <div class="ml-auto text-right">
+      <div id="hdr-last-update" class="text-xs text-blue-300"></div>
+    </div>
+  </div>
+</header>
+
+<!-- ── Loading overlay ────────────────────────────────────────────────── -->
+<div id="loading" class="fixed inset-0 bg-white flex flex-col items-center justify-center z-50 gap-4">
+  <svg class="animate-spin h-10 w-10 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+  </svg>
+  <p class="text-gray-500">Cargando datos…</p>
+</div>
+
+<!-- ── Main ───────────────────────────────────────────────────────────── -->
+<main id="app" class="hidden max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+  <!-- KPI row -->
+  <section id="kpi-row" class="grid grid-cols-2 md:grid-cols-4 gap-4"></section>
+
+  <!-- Tabs -->
+  <nav class="bg-gray-100 rounded-2xl p-1 flex gap-1 flex-wrap text-sm">
+    <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition active" data-tab="programa">Programa electoral</button>
+    <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="presupuesto24">Presupuesto 2024</button>
+    <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="presupuesto25">Presupuesto 2025</button>
+    <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="presupuesto26">Presupuesto 2026</button>
+    <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="comparativa">Comparativa 2025/2026</button>
+    <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="concejal">Ficha concejal</button>
+    <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="area">Detalle por área</button>
+  </nav>
+
+  <!-- ── Tab: Programa electoral ─────────────────────────────────────── -->
+  <section id="tab-programa" class="tab-panel space-y-6">
+    <div class="flex flex-wrap gap-3 items-end">
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Concejal</label>
+        <select id="pe-filter-person" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
+          <option value="">Todos</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Agrupar por</label>
+        <div class="flex rounded-lg overflow-hidden border shadow-sm text-sm">
+          <button class="group-btn active px-3 py-2 bg-white" data-group="status" data-tab="pe">Estado</button>
+          <button class="group-btn px-3 py-2 bg-gray-50" data-group="owner" data-tab="pe">Concejal</button>
+        </div>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-2 gap-6">
+      <div class="bg-white rounded-2xl shadow p-5">
+        <h3 class="font-semibold mb-3 text-gray-700">Distribución por estado</h3>
+        <canvas id="chart-pe-status"></canvas>
+      </div>
+      <div class="bg-white rounded-2xl shadow p-5">
+        <h3 class="font-semibold mb-3 text-gray-700">Compromisos por concejal</h3>
+        <canvas id="chart-pe-owner"></canvas>
+      </div>
+    </div>
+    <!-- Table -->
+    <div class="bg-white rounded-2xl shadow overflow-hidden">
+      <div class="px-5 py-4 border-b flex items-center justify-between">
+        <h3 class="font-semibold text-gray-700">Listado de compromisos</h3>
+        <input id="pe-search" type="search" placeholder="Buscar…" class="border rounded-lg px-3 py-1.5 text-sm w-56" />
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+            <tr>
+              <th class="px-4 py-3 text-left" data-col="key"     data-tbody="pe-table-body">Clave</th>
+              <th class="px-4 py-3 text-left" data-col="summary" data-tbody="pe-table-body">Resumen</th>
+              <th class="px-4 py-3 text-left" data-col="owner"   data-tbody="pe-table-body">Concejal</th>
+              <th class="px-4 py-3 text-left" data-col="status"  data-tbody="pe-table-body">Estado</th>
+            </tr>
+          </thead>
+          <tbody id="pe-table-body"></tbody>
+        </table>
+      </div>
+      <div id="pe-table-footer" class="px-5 py-3 border-t text-xs text-gray-400"></div>
+    </div>
+  </section>
+
+  <!-- ── Tab: Presupuesto 2024 ───────────────────────────────────────── -->
+  <section id="tab-presupuesto24" class="tab-panel hidden space-y-6">
+    <div class="flex flex-wrap gap-3 items-end">
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Concejal</label>
+        <select id="p24-filter-person" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
+          <option value="">Todos</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Área</label>
+        <select id="p24-filter-area" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
+          <option value="">Todas</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Agrupar por</label>
+        <div class="flex rounded-lg overflow-hidden border shadow-sm text-sm">
+          <button class="group-btn active px-3 py-2 bg-white" data-group="owner" data-tab="p24">Concejal</button>
+          <button class="group-btn px-3 py-2 bg-gray-50" data-group="area" data-tab="p24">Área</button>
+        </div>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="stat-card">
+        <p class="text-xs text-gray-500">Total expedientes</p>
+        <p id="p24-total-count" class="text-2xl font-bold text-blue-700"></p>
+      </div>
+      <div class="stat-card">
+        <p class="text-xs text-gray-500">Estado</p>
+        <p class="text-2xl font-bold text-green-700">Todos terminados</p>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-2 gap-6">
+      <div class="bg-white rounded-2xl shadow p-5">
+        <h3 class="font-semibold mb-3 text-gray-700">Expedientes por grupo</h3>
+        <canvas id="chart-p24-group"></canvas>
+      </div>
+      <div class="bg-white rounded-2xl shadow p-5">
+        <h3 class="font-semibold mb-3 text-gray-700">Expedientes por área</h3>
+        <canvas id="chart-p24-area"></canvas>
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl shadow overflow-hidden">
+      <div class="px-5 py-4 border-b flex items-center justify-between">
+        <h3 class="font-semibold text-gray-700">Expedientes 2024</h3>
+        <input id="p24-search" type="search" placeholder="Buscar…" class="border rounded-lg px-3 py-1.5 text-sm w-56" />
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+            <tr>
+              <th class="px-4 py-3 text-left" data-col="key"     data-tbody="p24-table-body">Clave</th>
+              <th class="px-4 py-3 text-left" data-col="summary" data-tbody="p24-table-body">Resumen</th>
+              <th class="px-4 py-3 text-left" data-col="owner"   data-tbody="p24-table-body">Concejal</th>
+              <th class="px-4 py-3 text-left" data-col="area"    data-tbody="p24-table-body">Área</th>
+              <th class="px-4 py-3 text-left" data-col="status"  data-tbody="p24-table-body">Estado</th>
+            </tr>
+          </thead>
+          <tbody id="p24-table-body"></tbody>
+        </table>
+      </div>
+      <div id="p24-table-footer" class="px-5 py-3 border-t text-xs text-gray-400"></div>
+    </div>
+  </section>
+
+  <!-- ── Tab: Presupuesto 2025 ───────────────────────────────────────── -->
+  <section id="tab-presupuesto25" class="tab-panel hidden space-y-6">
+    <div class="flex flex-wrap gap-3 items-end">
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Concejal</label>
+        <select id="p25-filter-person" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
+          <option value="">Todos</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Área</label>
+        <select id="p25-filter-area" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
+          <option value="">Todas</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Agrupar por</label>
+        <div class="flex rounded-lg overflow-hidden border shadow-sm text-sm">
+          <button class="group-btn active px-3 py-2 bg-white" data-group="owner" data-tab="p25">Concejal</button>
+          <button class="group-btn px-3 py-2 bg-gray-50" data-group="area" data-tab="p25">Área</button>
+        </div>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-3 gap-4">
+      <div class="stat-card">
+        <p class="text-xs text-gray-500">Total presupuestado</p>
+        <p id="p25-total" class="text-2xl font-bold text-blue-700"></p>
+      </div>
+      <div class="stat-card">
+        <p class="text-xs text-gray-500">Finalizado</p>
+        <p id="p25-done" class="text-2xl font-bold text-green-700"></p>
+      </div>
+      <div class="stat-card">
+        <p class="text-xs text-gray-500">En ejecución / compra</p>
+        <p id="p25-exec" class="text-2xl font-bold text-blue-500"></p>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-2 gap-6">
+      <div class="bg-white rounded-2xl shadow p-5">
+        <h3 class="font-semibold mb-3 text-gray-700">Importe por grupo (€)</h3>
+        <canvas id="chart-p25-group"></canvas>
+      </div>
+      <div class="bg-white rounded-2xl shadow p-5">
+        <h3 class="font-semibold mb-3 text-gray-700">Estado (nº expedientes)</h3>
+        <canvas id="chart-p25-status"></canvas>
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl shadow overflow-hidden">
+      <div class="px-5 py-4 border-b flex items-center justify-between">
+        <h3 class="font-semibold text-gray-700">Expedientes 2025</h3>
+        <input id="p25-search" type="search" placeholder="Buscar…" class="border rounded-lg px-3 py-1.5 text-sm w-56" />
+      </div>
+      <div class="overflow-x-auto">
+           <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+              <tr>
+                <th class="px-4 py-3 text-left"  data-col="year"    data-tbody="da-table-body">Año</th>
+                <th class="px-4 py-3 text-left"  data-col="key"     data-tbody="da-table-body">Clave</th>
+                <th class="px-4 py-3 text-left"  data-col="summary" data-tbody="da-table-body">Resumen</th>
+                <th class="px-4 py-3 text-left"  data-col="owner"   data-tbody="da-table-body">Concejal</th>
+                <th class="px-4 py-3 text-left"  data-col="status"  data-tbody="da-table-body">Estado</th>
+                <th class="px-4 py-3 text-right" data-col="amount"  data-tbody="da-table-body">Importe (€)</th>
+              </tr>
+          </thead>
+          <tbody id="p25-table-body"></tbody>
+        </table>
+      </div>
+      <div id="p25-table-footer" class="px-5 py-3 border-t text-xs text-gray-400"></div>
+    </div>
+  </section>
+
+  <!-- ── Tab: Presupuesto 2026 ───────────────────────────────────────── -->
+  <section id="tab-presupuesto26" class="tab-panel hidden space-y-6">
+    <div class="flex flex-wrap gap-3 items-end">
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Concejal</label>
+        <select id="p26-filter-person" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
+          <option value="">Todos</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Área</label>
+        <select id="p26-filter-area" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
+          <option value="">Todas</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Agrupar por</label>
+        <div class="flex rounded-lg overflow-hidden border shadow-sm text-sm">
+          <button class="group-btn active px-3 py-2 bg-white" data-group="owner" data-tab="p26">Concejal</button>
+          <button class="group-btn px-3 py-2 bg-gray-50" data-group="area" data-tab="p26">Área</button>
+        </div>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-3 gap-4">
+      <div class="stat-card">
+        <p class="text-xs text-gray-500">Total presupuestado</p>
+        <p id="p26-total" class="text-2xl font-bold text-blue-700"></p>
+      </div>
+      <div class="stat-card">
+        <p class="text-xs text-gray-500">Finalizado</p>
+        <p id="p26-done" class="text-2xl font-bold text-green-700"></p>
+      </div>
+      <div class="stat-card">
+        <p class="text-xs text-gray-500">En ejecución / compra</p>
+        <p id="p26-exec" class="text-2xl font-bold text-blue-500"></p>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-2 gap-6">
+      <div class="bg-white rounded-2xl shadow p-5">
+        <h3 class="font-semibold mb-3 text-gray-700">Importe por grupo (€)</h3>
+        <canvas id="chart-p26-group"></canvas>
+      </div>
+      <div class="bg-white rounded-2xl shadow p-5">
+        <h3 class="font-semibold mb-3 text-gray-700">Estado (nº expedientes)</h3>
+        <canvas id="chart-p26-status"></canvas>
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl shadow overflow-hidden">
+      <div class="px-5 py-4 border-b flex items-center justify-between">
+        <h3 class="font-semibold text-gray-700">Expedientes 2026</h3>
+        <input id="p26-search" type="search" placeholder="Buscar…" class="border rounded-lg px-3 py-1.5 text-sm w-56" />
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+            <tr>
+              <th class="px-4 py-3 text-left"  data-col="key"     data-tbody="p26-table-body">Clave</th>
+              <th class="px-4 py-3 text-left"  data-col="summary" data-tbody="p26-table-body">Resumen</th>
+              <th class="px-4 py-3 text-left"  data-col="owner"   data-tbody="p26-table-body">Concejal</th>
+              <th class="px-4 py-3 text-left"  data-col="area"    data-tbody="p26-table-body">Área</th>
+              <th class="px-4 py-3 text-left"  data-col="status"  data-tbody="p26-table-body">Estado</th>
+              <th class="px-4 py-3 text-right" data-col="amount"  data-tbody="p26-table-body">Importe (€)</th>
+            </tr>
+          </thead>
+          <tbody id="p26-table-body"></tbody>
+        </table>
+      </div>
+      <div id="p26-table-footer" class="px-5 py-3 border-t text-xs text-gray-400"></div>
+    </div>
+  </section>
+
+  <!-- ── Tab: Comparativa ───────────────────────────────────────────── -->  <section id="tab-comparativa" class="tab-panel hidden space-y-6">
+    <div class="flex flex-wrap gap-3 items-end">
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Concejal</label>
+        <select id="cmp-filter-person" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
+          <option value="">Todos</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="stat-card">
+        <p class="text-xs text-gray-500">Expedientes 2025</p>
+        <p id="cmp-count25" class="text-2xl font-bold text-gray-700"></p>
+      </div>
+      <div class="stat-card">
+        <p class="text-xs text-gray-500">Expedientes 2026</p>
+        <p id="cmp-count26" class="text-2xl font-bold text-gray-700"></p>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-2 gap-6">
+      <div class="bg-white rounded-2xl shadow p-5">
+        <h3 class="font-semibold mb-3 text-gray-700">Expedientes por área — 2025 vs 2026</h3>
+        <canvas id="chart-cmp-area"></canvas>
+      </div>
+      <div class="bg-white rounded-2xl shadow p-5">
+        <h3 class="font-semibold mb-3 text-gray-700">Expedientes por concejal — 2025 vs 2026</h3>
+        <canvas id="chart-cmp-person"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Tab: Ficha concejal ────────────────────────────────────────── -->
+  <section id="tab-concejal" class="tab-panel hidden space-y-6">
+    <div>
+      <label class="text-xs text-gray-500 block mb-1">Selecciona concejal</label>
+      <select id="sc-filter-person" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
+        <option value="">— elige —</option>
+      </select>
+    </div>
+    <div id="sc-content" class="hidden space-y-6">
+      <div id="sc-kpi-row" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+      <div class="grid md:grid-cols-4 gap-6">
+        <div class="bg-white rounded-2xl shadow p-5">
+          <h3 class="font-semibold mb-3 text-gray-700">Compromisos electorales</h3>
+          <canvas id="chart-sc-pe"></canvas>
+        </div>
+        <div class="bg-white rounded-2xl shadow p-5">
+          <h3 class="font-semibold mb-3 text-gray-700">Inversiones 2024 por estado</h3>
+          <canvas id="chart-sc-p24"></canvas>
+        </div>
+        <div class="bg-white rounded-2xl shadow p-5">
+          <h3 class="font-semibold mb-3 text-gray-700">Inversiones 2025 por estado</h3>
+          <canvas id="chart-sc-p25"></canvas>
+        </div>
+        <div class="bg-white rounded-2xl shadow p-5">
+          <h3 class="font-semibold mb-3 text-gray-700">Inversiones 2026 por estado</h3>
+          <canvas id="chart-sc-p26"></canvas>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl shadow overflow-hidden">
+        <div class="px-5 py-4 border-b">
+          <h3 class="font-semibold text-gray-700">Compromisos electorales del concejal</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+              <tr>
+                <th class="px-4 py-3 text-left" data-col="key"     data-tbody="sc-pe-table">Clave</th>
+                <th class="px-4 py-3 text-left" data-col="summary" data-tbody="sc-pe-table">Resumen</th>
+                <th class="px-4 py-3 text-left" data-col="status"  data-tbody="sc-pe-table">Estado</th>
+              </tr>
+            </thead>
+            <tbody id="sc-pe-table"></tbody>
+          </table>
+        </div>
+        <div id="sc-pe-table-footer" class="px-5 py-3 border-t text-xs text-gray-400"></div>
+      </div>
+      <div class="bg-white rounded-2xl shadow overflow-hidden">
+        <div class="px-5 py-4 border-b">
+          <h3 class="font-semibold text-gray-700">Inversiones del concejal (2024 + 2025 + 2026)</h3>
+        </div>
+        <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+            <tr>
+              <th class="px-4 py-3 text-left"  data-col="key"     data-tbody="p25-table-body">Clave</th>
+              <th class="px-4 py-3 text-left"  data-col="summary" data-tbody="p25-table-body">Resumen</th>
+              <th class="px-4 py-3 text-left"  data-col="owner"   data-tbody="p25-table-body">Concejal</th>
+              <th class="px-4 py-3 text-left"  data-col="area"    data-tbody="p25-table-body">Área</th>
+              <th class="px-4 py-3 text-left"  data-col="status"  data-tbody="p25-table-body">Estado</th>
+              <th class="px-4 py-3 text-right" data-col="amount"  data-tbody="p25-table-body">Importe (€)</th>
+            </tr>
+            </thead>
+            <tbody id="sc-inv-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Tab: Detalle por área ──────────────────────────────────────── -->
+  <section id="tab-area" class="tab-panel hidden space-y-6">
+    <div class="flex flex-wrap gap-3 items-end">
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Área presupuestaria</label>
+        <select id="da-filter-area" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm min-w-64">
+          <option value="">— elige —</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Año</label>
+        <div class="flex rounded-lg overflow-hidden border shadow-sm text-sm">
+          <button class="year-btn active px-3 py-2 bg-white" data-year="all">Todos</button>
+          <button class="year-btn px-3 py-2 bg-gray-50" data-year="2024">2024</button>
+          <button class="year-btn px-3 py-2 bg-gray-50" data-year="2025">2025</button>
+          <button class="year-btn px-3 py-2 bg-gray-50" data-year="2026">2026</button>
+        </div>
+      </div>
+    </div>
+    <div id="da-content" class="hidden space-y-6">
+      <div id="da-kpi-row" class="grid grid-cols-2 md:grid-cols-3 gap-4"></div>
+      <div class="bg-white rounded-2xl shadow p-5">
+        <h3 class="font-semibold mb-3 text-gray-700">Expedientes del área</h3>
+        <canvas id="chart-da-status"></canvas>
+      </div>
+      <div class="bg-white rounded-2xl shadow overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+              <tr>
+                <th class="px-4 py-3 text-left"  data-col="year"    data-tbody="sc-inv-table">Año</th>
+                <th class="px-4 py-3 text-left"  data-col="key"     data-tbody="sc-inv-table">Clave</th>
+                <th class="px-4 py-3 text-left"  data-col="summary" data-tbody="sc-inv-table">Resumen</th>
+                <th class="px-4 py-3 text-left"  data-col="area"    data-tbody="sc-inv-table">Área</th>
+                <th class="px-4 py-3 text-left"  data-col="status"  data-tbody="sc-inv-table">Estado</th>
+                <th class="px-4 py-3 text-right" data-col="amount"  data-tbody="sc-inv-table">Importe (€)</th>
+              </tr>
+            </thead>
+            <tbody id="da-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════
+   CONSTANTS & COLOUR PALETTES
+═══════════════════════════════════════════════════════════════════════ */
+const STATUS_COLOURS = {
+  'REALIZADO':            '#10b981',
+  'EN PROGRESO':          '#3b82f6',
+  'PENDIENTE DE EJECUTAR':'#9ca3af',
+  'CUMPLIDO PARCIALMENTE':'#f59e0b',
+  'BLOQUEO DE TERCEROS':  '#ef4444',
+  'BLOQUEO INTERNO':      '#ec4899',
+  'NO CUMPLIDO':          '#7f1d1d',
+  'FINALIZADO':           '#10b981',
+  'EN EJECUCIÓN / COMPRA':'#3b82f6',
+  'Terminado':            '#10b981',
+  /* new presupuesto statuses */
+  'RECHAZADO':            '#ef4444',
+  'ADJUDICACIÓN':         '#7dd3fc',
+  'LICITACIÓN':           '#fcd34d',
+  'EN CONCEJALÍA PROPIA': '#fef08a',
+  'CONTRATO MENOR':       '#3b82f6',
+  'PRES2026':             '#111827',
+  'PRES2025':             '#111827',
+};
+
+const STATUS_CSS = {
+  'REALIZADO':            's-realizado',
+  'EN PROGRESO':          's-en-progreso',
+  'PENDIENTE DE EJECUTAR':'s-pendiente',
+  'CUMPLIDO PARCIALMENTE':'s-parcialmente',
+  'BLOQUEO DE TERCEROS':  's-bloqueo-ext',
+  'BLOQUEO INTERNO':      's-bloqueo-int',
+  'NO CUMPLIDO':          's-no-cumplido',
+  'FINALIZADO':           's-finalizado',
+  'EN EJECUCIÓN / COMPRA':'s-en-ejecucion',
+  'Terminado':            's-terminado',
+  /* new presupuesto statuses */
+  'RECHAZADO':            's-rechazado',
+  'ADJUDICACIÓN':         's-adjudicacion',
+  'LICITACIÓN':           's-licitacion',
+  'EN CONCEJALÍA PROPIA': 's-concejalía',
+  'CONTRATO MENOR':       's-contrato-menor',
+  'PRES2026':             's-pres2026',
+  'PRES2025':             's-pres2025',
+};
+
+const PERSON_COLOURS = [
+  '#6366f1','#3b82f6','#06b6d4','#10b981','#84cc16',
+  '#f59e0b','#f97316','#ef4444','#ec4899','#8b5cf6',
+];
+
+const DATA_PATH = '../datos/';
+
+/* ═══════════════════════════════════════════════════════════════════════
+   DATA STORE
+═══════════════════════════════════════════════════════════════════════ */
+let DATA = { pe: [], p24: [], p25: [], p26: [] };
+
+/* chart instances we may need to destroy/recreate */
+const CHARTS = {};
+
+/* ═══════════════════════════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════════════════════════ */
+const fmt = n => n == null || isNaN(n) ? '—'
+  : new Intl.NumberFormat('es-ES', { style:'currency', currency:'EUR',
+      maximumFractionDigits:2 }).format(n);
+
+const fmtInt = n => new Intl.NumberFormat('es-ES').format(n);
+
+function statusPill(s) {
+  const cls = STATUS_CSS[s] || 's-pendiente';
+  return `<span class="pill ${cls}">${s}</span>`;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SORT ENGINE
+   Each table header has data-col (field name) and data-tbody (tbody id).
+   SORT_STATE[tbodyId] = { col, dir }  ('asc' | 'desc')
+═══════════════════════════════════════════════════════════════════════ */
+const SORT_STATE = {};
+
+function sortRows(rows, col, dir) {
+  const numeric = col === 'amount' || col === 'year';
+  return [...rows].sort((a, b) => {
+    let va = a[col] ?? '';
+    let vb = b[col] ?? '';
+    if (numeric) {
+      va = parseFloat(va) || -Infinity;
+      vb = parseFloat(vb) || -Infinity;
+    } else {
+      va = String(va).toLowerCase();
+      vb = String(vb).toLowerCase();
+    }
+    if (va < vb) return dir === 'asc' ? -1 : 1;
+    if (va > vb) return dir === 'asc' ?  1 : -1;
+    return 0;
+  });
+}
+
+function applySortIndicators(tbodyId) {
+  const state = SORT_STATE[tbodyId];
+  document.querySelectorAll(`th[data-tbody="${tbodyId}"]`).forEach(th => {
+    th.classList.remove('sort-asc', 'sort-desc');
+    if (state && th.dataset.col === state.col) {
+      th.classList.add(state.dir === 'asc' ? 'sort-asc' : 'sort-desc');
+    }
+  });
+}
+
+/* Call this after building a rows array, before rendering to DOM.
+   Returns the (possibly reordered) rows array. */
+function applySort(tbodyId, rows) {
+  const state = SORT_STATE[tbodyId];
+  if (!state) return rows;
+  return sortRows(rows, state.col, state.dir);
+}
+
+/* Wire sort clicks on all th[data-col] once, after DOM ready */
+function initSortHeaders() {
+  document.querySelectorAll('th[data-col]').forEach(th => {
+    th.addEventListener('click', () => {
+      const col     = th.dataset.col;
+      const tbodyId = th.dataset.tbody;
+      const cur     = SORT_STATE[tbodyId];
+      if (cur && cur.col === col) {
+        SORT_STATE[tbodyId] = { col, dir: cur.dir === 'asc' ? 'desc' : 'asc' };
+      } else {
+        SORT_STATE[tbodyId] = { col, dir: 'asc' };
+      }
+      applySortIndicators(tbodyId);
+      // Re-render the relevant table by firing the matching render function
+      const tabPanel = th.closest('.tab-panel');
+      if (tabPanel) {
+        const tabId = tabPanel.id.replace('tab-', '');
+        RENDER_FN[tabId]?.();
+      }
+    });
+  });
+}
+
+function groupBy(arr, keyFn) {  return arr.reduce((m, x) => {
+    const k = keyFn(x);
+    m[k] = (m[k] || []).concat(x);
+    return m;
+  }, {});
+}
+
+function sumAmount(rows) {
+  return rows.reduce((t, r) => t + (parseFloat(r.amount) || 0), 0);
+}
+
+function makeChart(id, type, labels, datasets, opts = {}) {
+  if (CHARTS[id]) CHARTS[id].destroy();
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  CHARTS[id] = new Chart(ctx, {
+    type,
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { position: type === 'bar' ? 'top' : 'right' },
+        tooltip: {
+          callbacks: {
+            label(ctx) {
+              const v = ctx.parsed.y ?? ctx.parsed;
+              if (opts.money) return ` ${fmt(typeof v === 'object' ? v : ctx.raw)}`;
+              return ` ${ctx.dataset.label ?? ''}: ${fmtInt(typeof v === 'number' ? v : ctx.raw)}`;
+            }
+          }
+        }
+      },
+      scales: type === 'bar' ? {
+        x: { ticks: { maxRotation: 45, font: { size: 11 } } },
+        y: {
+          ticks: opts.money
+            ? { callback: v => fmt(v).replace('€','').trim() + ' €' }
+            : { callback: v => Number.isInteger(v) ? v : '' }
+        }
+      } : undefined,
+      ...opts.extra
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   CSV LOADING
+═══════════════════════════════════════════════════════════════════════ */
+function loadCSV(path) {
+  return new Promise((resolve, reject) => {
+    Papa.parse(path, {
+      download: true,
+      header: true,
+      skipEmptyLines: true,
+      complete: r => resolve(r.data),
+      error: reject
+    });
+  });
+}
+
+function normPE(row) {
+  return {
+    key:    row['Clave de incidencia']?.trim(),
+    summary:row['Resumen']?.trim(),
+    owner:  row['Persona asignada']?.trim(),
+    status: row['Estado']?.trim(),
+  };
+}
+
+function normP24(row) {
+  return {
+    year:   2024,
+    key:    row['Clave de incidencia']?.trim(),
+    summary:row['Resumen']?.trim(),
+    owner:  row['Persona asignada']?.trim(),
+    area:   (row['Parent summary'] || '').trim().replace(/\t/g,' '),
+    status: row['Estado']?.trim(),
+    amount: null,
+  };
+}
+
+function normP25(row) {
+  const raw = (row['Campo personalizado (Crédito RC / expediente)'] || '').trim();
+  return {
+    year:   2025,
+    key:    row['Clave de incidencia']?.trim(),
+    summary:row['Resumen']?.trim(),
+    owner:  row['Persona asignada']?.trim(),
+    area:   (row['Parent summary'] || '').trim().replace(/\t/g,' '),
+    status: row['Estado']?.trim(),
+    amount: raw !== '' ? parseFloat(raw) : null,
+  };
+}
+
+function normP26(row) {
+  const raw = (row['Campo personalizado (Crédito RC / expediente)'] || '').trim();
+  return {
+    year:   2026,
+    key:    row['Clave de incidencia']?.trim(),
+    summary:row['Resumen']?.trim(),
+    owner:  row['Persona asignada']?.trim(),
+    area:   (row['Parent summary'] || '').trim().replace(/\t/g,' '),
+    status: row['Estado']?.trim(),
+    amount: raw !== '' ? parseFloat(raw) : null,
+  };
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   POPULATE SELECTS
+═══════════════════════════════════════════════════════════════════════ */
+function populateSelect(id, values, allLabel = 'Todos') {
+  const sel = document.getElementById(id);
+  if (!sel) return;
+  const cur = sel.value;
+  // keep first (blank) option
+  while (sel.options.length > 1) sel.remove(1);
+  values.forEach(v => {
+    const o = new Option(v, v);
+    sel.add(o);
+  });
+  sel.value = cur;
+}
+
+function uniqueSorted(arr, fn) {
+  return [...new Set(arr.map(fn).filter(Boolean))].sort();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   KPI ROW (global)
+═══════════════════════════════════════════════════════════════════════ */
+function renderGlobalKPIs() {
+  const { pe, p24, p25, p26 } = DATA;
+  const peRealizado = pe.filter(r => r.status === 'REALIZADO').length;
+  const peTotal = pe.length;
+  const p25Total = sumAmount(p25.filter(r => r.amount != null));
+  const p25Done  = sumAmount(p25.filter(r => r.status === 'FINALIZADO' && r.amount != null));
+  const p26Total = sumAmount(p26.filter(r => r.amount != null));
+  const p26Done  = sumAmount(p26.filter(r => r.status === 'FINALIZADO' && r.amount != null));
+
+  const kpis = [
+    { label: 'Compromisos electorales', value: fmtInt(peTotal), sub: `${peRealizado} realizados` },
+    { label: 'Expedientes 2024', value: fmtInt(p24.length), sub: 'todos terminados' },
+    { label: 'Expedientes 2025', value: fmtInt(p25.length), sub: `${p25.filter(r=>r.status==='FINALIZADO').length} finalizados` },
+    { label: 'Expedientes 2026', value: fmtInt(p26.length), sub: `${p26.filter(r=>r.status==='FINALIZADO').length} finalizados` },
+  ];
+
+  document.getElementById('kpi-row').innerHTML = kpis.map(k => `
+    <div class="stat-card">
+      <p class="text-xs text-gray-500">${k.label}</p>
+      <p class="text-xl font-bold text-gray-800">${k.value}</p>
+      <p class="text-xs text-gray-400">${k.sub}</p>
+    </div>`).join('');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   TAB: PROGRAMA ELECTORAL
+═══════════════════════════════════════════════════════════════════════ */
+let peGroupMode = 'status';
+
+function renderPE() {
+  const person = document.getElementById('pe-filter-person')?.value || '';
+  const search = (document.getElementById('pe-search')?.value || '').toLowerCase();
+  let rows = DATA.pe;
+  if (person) rows = rows.filter(r => r.owner === person);
+
+  /* status doughnut */
+  const byStatus = groupBy(rows, r => r.status);
+  const statusLabels = Object.keys(byStatus);
+  makeChart('chart-pe-status', 'doughnut',
+    statusLabels,
+    [{
+      data: statusLabels.map(s => byStatus[s].length),
+      backgroundColor: statusLabels.map(s => STATUS_COLOURS[s] || '#cbd5e1'),
+      borderWidth: 1,
+    }],
+    { extra: { plugins: { legend: { position:'right' } } } }
+  );
+
+  /* owner bar */
+  const owners = uniqueSorted(DATA.pe, r => r.owner);
+  const statusKeys = ['REALIZADO','EN PROGRESO','PENDIENTE DE EJECUTAR','CUMPLIDO PARCIALMENTE','BLOQUEO DE TERCEROS','BLOQUEO INTERNO','NO CUMPLIDO'];
+  makeChart('chart-pe-owner', 'bar',
+    owners,
+    statusKeys.map((s, i) => ({
+      label: s,
+      data: owners.map(o => (groupBy(rows.filter(r => r.owner === o), r => r.status)[s] || []).length),
+      backgroundColor: STATUS_COLOURS[s] || '#cbd5e1',
+    })),
+    { extra: { scales: { x: { stacked: true }, y: { stacked: true } },
+               plugins: { legend: { position:'bottom', labels:{ font:{size:10} } } } } }
+  );
+
+  /* table */
+  let tableRows = rows;
+  if (search) tableRows = tableRows.filter(r =>
+    r.summary?.toLowerCase().includes(search) ||
+    r.key?.toLowerCase().includes(search) ||
+    r.owner?.toLowerCase().includes(search) ||
+    r.status?.toLowerCase().includes(search)
+  );
+  tableRows = applySort('pe-table-body', tableRows);
+  const tbody = document.getElementById('pe-table-body');
+  tbody.innerHTML = tableRows.map(r => `
+    <tr class="table-row border-b">
+      <td class="px-4 py-2 font-mono text-xs text-gray-500">${r.key}</td>
+      <td class="px-4 py-2 max-w-xs">${r.summary}</td>
+      <td class="px-4 py-2 text-sm">${r.owner}</td>
+      <td class="px-4 py-2">${statusPill(r.status)}</td>
+    </tr>`).join('');
+  applySortIndicators('pe-table-body');
+  document.getElementById('pe-table-footer').textContent =
+    `Mostrando ${tableRows.length} de ${rows.length} compromisos`;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   TAB: PRESUPUESTO 2024
+═══════════════════════════════════════════════════════════════════════ */
+function renderP24() {
+  const person = document.getElementById('p24-filter-person')?.value || '';
+  const area   = document.getElementById('p24-filter-area')?.value   || '';
+  const search = (document.getElementById('p24-search')?.value || '').toLowerCase();
+  let rows = DATA.p24;
+  if (person) rows = rows.filter(r => r.owner === person);
+  if (area)   rows = rows.filter(r => r.area  === area);
+
+  document.getElementById('p24-total-count').textContent = fmtInt(rows.length);
+
+  /* group bar */
+  const p24GroupMode = document.querySelector('#tab-presupuesto24 .group-btn.active')?.dataset.group || 'owner';
+  const groupKey = p24GroupMode === 'owner' ? 'owner' : 'area';
+  const groups = uniqueSorted(rows, r => r[groupKey]);
+  makeChart('chart-p24-group', 'bar',
+    groups,
+    [{ label:'Expedientes', data: groups.map(g => rows.filter(r => r[groupKey] === g).length),
+       backgroundColor: '#10b981' }],
+    { extra: { scales: { x: { ticks: { maxRotation: 45 } } }, plugins: { legend: { display:false } } } }
+  );
+
+  /* area bar */
+  const areas = uniqueSorted(rows, r => r.area);
+  makeChart('chart-p24-area', 'bar',
+    areas,
+    [{ label:'Expedientes', data: areas.map(a => rows.filter(r => r.area === a).length),
+       backgroundColor: '#6366f1' }],
+    { extra: { scales: { x: { ticks: { maxRotation: 45 } } }, plugins: { legend: { display:false } } } }
+  );
+
+  /* table */
+  let tableRows = rows;
+  if (search) tableRows = tableRows.filter(r =>
+    r.summary?.toLowerCase().includes(search) ||
+    r.key?.toLowerCase().includes(search) ||
+    r.owner?.toLowerCase().includes(search) ||
+    r.area?.toLowerCase().includes(search)
+  );
+  tableRows = applySort('p24-table-body', tableRows);
+  document.getElementById('p24-table-body').innerHTML = tableRows.map(r => `
+    <tr class="table-row border-b">
+      <td class="px-4 py-2 font-mono text-xs text-gray-500">${r.key}</td>
+      <td class="px-4 py-2 max-w-xs">${r.summary}</td>
+      <td class="px-4 py-2 text-sm">${r.owner}</td>
+      <td class="px-4 py-2 text-xs text-gray-500">${r.area}</td>
+      <td class="px-4 py-2">${statusPill(r.status)}</td>
+    </tr>`).join('');
+  applySortIndicators('p24-table-body');
+  document.getElementById('p24-table-footer').textContent =
+    `Mostrando ${tableRows.length} de ${rows.length} expedientes`;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   TAB: PRESUPUESTO 2025
+═══════════════════════════════════════════════════════════════════════ */
+function renderP25() {
+  const person = document.getElementById('p25-filter-person')?.value || '';
+  const area   = document.getElementById('p25-filter-area')?.value   || '';
+  const search = (document.getElementById('p25-search')?.value || '').toLowerCase();
+  let rows = DATA.p25;
+  if (person) rows = rows.filter(r => r.owner === person);
+  if (area)   rows = rows.filter(r => r.area  === area);
+
+  /* KPI mini cards */
+  const totalAmt = sumAmount(rows.filter(r => r.amount != null));
+  const doneAmt  = sumAmount(rows.filter(r => r.status === 'FINALIZADO' && r.amount != null));
+  const execAmt  = sumAmount(rows.filter(r => r.status === 'EN EJECUCIÓN / COMPRA' && r.amount != null));
+  document.getElementById('p25-total').textContent = fmt(totalAmt);
+  document.getElementById('p25-done').textContent  = fmt(doneAmt);
+  document.getElementById('p25-exec').textContent  = fmt(execAmt);
+
+  /* group bar */
+  const p25GroupMode = document.querySelector('#tab-presupuesto25 .group-btn.active')?.dataset.group || 'owner';
+  const groupKey = p25GroupMode === 'owner' ? 'owner' : 'area';
+  const groups = uniqueSorted(rows, r => r[groupKey]);
+  const statuses = ['FINALIZADO', 'EN EJECUCIÓN / COMPRA'];
+  makeChart('chart-p25-group', 'bar',
+    groups,
+    statuses.map(s => ({
+      label: s,
+      data: groups.map(g => sumAmount(rows.filter(r => r[groupKey] === g && r.status === s && r.amount != null))),
+      backgroundColor: STATUS_COLOURS[s],
+    })),
+    { money: true, extra: {
+        scales: { x: { stacked: false, ticks: { maxRotation: 45 } }, y: { stacked: false } },
+        plugins: { legend: { position:'top' } }
+      }
+    }
+  );
+
+  /* status doughnut */
+  const byStatus = groupBy(rows, r => r.status);
+  const sLabels = Object.keys(byStatus);
+  makeChart('chart-p25-status', 'doughnut',
+    sLabels,
+    [{ data: sLabels.map(s => byStatus[s].length),
+       backgroundColor: sLabels.map(s => STATUS_COLOURS[s] || '#cbd5e1'),
+       borderWidth: 1 }],
+    { extra: { plugins: { legend: { position:'right' } } } }
+  );
+
+  /* table */
+  let tableRows = rows;
+  if (search) tableRows = tableRows.filter(r =>
+    r.summary?.toLowerCase().includes(search) ||
+    r.key?.toLowerCase().includes(search) ||
+    r.owner?.toLowerCase().includes(search) ||
+    r.area?.toLowerCase().includes(search)
+  );
+  tableRows = applySort('p25-table-body', tableRows);
+  const tbody = document.getElementById('p25-table-body');
+  tbody.innerHTML = tableRows.map(r => `
+    <tr class="table-row border-b">
+      <td class="px-4 py-2 font-mono text-xs text-gray-500">${r.key}</td>
+      <td class="px-4 py-2 max-w-xs">${r.summary}</td>
+      <td class="px-4 py-2 text-sm">${r.owner}</td>
+      <td class="px-4 py-2 text-xs text-gray-500">${r.area}</td>
+      <td class="px-4 py-2">${statusPill(r.status)}</td>
+      <td class="px-4 py-2 text-right font-mono text-sm">${r.amount != null ? fmt(r.amount) : '—'}</td>
+    </tr>`).join('');
+  applySortIndicators('p25-table-body');
+  document.getElementById('p25-table-footer').textContent =
+    `Mostrando ${tableRows.length} de ${rows.length} expedientes · Total mostrado: ${fmt(sumAmount(tableRows.filter(r=>r.amount!=null)))}`;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   TAB: PRESUPUESTO 2026
+═══════════════════════════════════════════════════════════════════════ */
+function renderP26() {
+  const person = document.getElementById('p26-filter-person')?.value || '';
+  const area   = document.getElementById('p26-filter-area')?.value   || '';
+  const search = (document.getElementById('p26-search')?.value || '').toLowerCase();
+  let rows = DATA.p26;
+  if (person) rows = rows.filter(r => r.owner === person);
+  if (area)   rows = rows.filter(r => r.area  === area);
+
+  /* KPI mini cards */
+  const totalAmt = sumAmount(rows.filter(r => r.amount != null));
+  const doneAmt  = sumAmount(rows.filter(r => r.status === 'FINALIZADO' && r.amount != null));
+  const execAmt  = sumAmount(rows.filter(r => r.status === 'EN EJECUCIÓN / COMPRA' && r.amount != null));
+  document.getElementById('p26-total').textContent = fmt(totalAmt);
+  document.getElementById('p26-done').textContent  = fmt(doneAmt);
+  document.getElementById('p26-exec').textContent  = fmt(execAmt);
+
+  /* group bar */
+  const p26GroupMode = document.querySelector('#tab-presupuesto26 .group-btn.active')?.dataset.group || 'owner';
+  const groupKey = p26GroupMode === 'owner' ? 'owner' : 'area';
+  const groups = uniqueSorted(rows, r => r[groupKey]);
+  const statuses = ['FINALIZADO', 'EN EJECUCIÓN / COMPRA'];
+  makeChart('chart-p26-group', 'bar',
+    groups,
+    statuses.map(s => ({
+      label: s,
+      data: groups.map(g => sumAmount(rows.filter(r => r[groupKey] === g && r.status === s && r.amount != null))),
+      backgroundColor: STATUS_COLOURS[s],
+    })),
+    { money: true, extra: {
+        scales: { x: { stacked: false, ticks: { maxRotation: 45 } }, y: { stacked: false } },
+        plugins: { legend: { position:'top' } }
+      }
+    }
+  );
+
+  /* status doughnut */
+  const byStatus = groupBy(rows, r => r.status);
+  const sLabels = Object.keys(byStatus);
+  makeChart('chart-p26-status', 'doughnut',
+    sLabels,
+    [{ data: sLabels.map(s => byStatus[s].length),
+       backgroundColor: sLabels.map(s => STATUS_COLOURS[s] || '#cbd5e1'),
+       borderWidth: 1 }],
+    { extra: { plugins: { legend: { position:'right' } } } }
+  );
+
+  /* table */
+  let tableRows = rows;
+  if (search) tableRows = tableRows.filter(r =>
+    r.summary?.toLowerCase().includes(search) ||
+    r.key?.toLowerCase().includes(search) ||
+    r.owner?.toLowerCase().includes(search) ||
+    r.area?.toLowerCase().includes(search)
+  );
+  tableRows = applySort('p26-table-body', tableRows);
+  const tbody = document.getElementById('p26-table-body');
+  tbody.innerHTML = tableRows.map(r => `
+    <tr class="table-row border-b">
+      <td class="px-4 py-2 font-mono text-xs text-gray-500">${r.key}</td>
+      <td class="px-4 py-2 max-w-xs">${r.summary}</td>
+      <td class="px-4 py-2 text-sm">${r.owner}</td>
+      <td class="px-4 py-2 text-xs text-gray-500">${r.area}</td>
+      <td class="px-4 py-2">${statusPill(r.status)}</td>
+      <td class="px-4 py-2 text-right font-mono text-sm">${r.amount != null ? fmt(r.amount) : '—'}</td>
+    </tr>`).join('');
+  applySortIndicators('p26-table-body');
+  document.getElementById('p26-table-footer').textContent =
+    `Mostrando ${tableRows.length} de ${rows.length} expedientes · Total mostrado: ${fmt(sumAmount(tableRows.filter(r=>r.amount!=null)))}`;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   TAB: COMPARATIVA
+═══════════════════════════════════════════════════════════════════════ */
+function renderComparativa() {
+  const person = document.getElementById('cmp-filter-person')?.value || '';
+  let r25 = DATA.p25;
+  let r26 = DATA.p26;
+  if (person) { r25 = r25.filter(r => r.owner === person); r26 = r26.filter(r => r.owner === person); }
+
+  document.getElementById('cmp-count25').textContent = fmtInt(r25.length);
+  document.getElementById('cmp-count26').textContent = fmtInt(r26.length);
+
+  /* all areas union */
+  const allAreas = [...new Set([...r25.map(r=>r.area), ...r26.map(r=>r.area)])].sort();
+  const by25area = groupBy(r25, r => r.area);
+  const by26area = groupBy(r26, r => r.area);
+  makeChart('chart-cmp-area', 'bar', allAreas,
+    [
+      { label:'2025', data: allAreas.map(a=>(by25area[a]||[]).length), backgroundColor:'#94a3b8' },
+      { label:'2026', data: allAreas.map(a=>(by26area[a]||[]).length), backgroundColor:'#3b82f6' },
+    ],
+    { extra: { plugins:{ legend:{position:'top'} } } }
+  );
+
+  /* persons */
+  const allPersons = [...new Set([...r25.map(r=>r.owner), ...r26.map(r=>r.owner)])].sort();
+  const by25p = groupBy(r25, r => r.owner);
+  const by26p = groupBy(r26, r => r.owner);
+  makeChart('chart-cmp-person', 'bar', allPersons,
+    [
+      { label:'2025', data: allPersons.map(p=>(by25p[p]||[]).length), backgroundColor:'#94a3b8' },
+      { label:'2026', data: allPersons.map(p=>(by26p[p]||[]).length), backgroundColor:'#3b82f6' },
+    ],
+    { extra: { plugins:{ legend:{position:'top'} } } }
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   TAB: FICHA CONCEJAL
+═══════════════════════════════════════════════════════════════════════ */
+function renderScorecard() {
+  const person = document.getElementById('sc-filter-person')?.value || '';
+  const content = document.getElementById('sc-content');
+  if (!person) { content.classList.add('hidden'); return; }
+  content.classList.remove('hidden');
+
+  const pe  = DATA.pe.filter(r => r.owner === person);
+  const p24 = DATA.p24.filter(r => r.owner === person);
+  const p25 = DATA.p25.filter(r => r.owner === person);
+  const p26 = DATA.p26.filter(r => r.owner === person);
+  const totalAmt = sumAmount(p25.filter(r => r.amount != null));
+  const doneAmt  = sumAmount(p25.filter(r => r.status === 'FINALIZADO' && r.amount != null));
+
+  document.getElementById('sc-kpi-row').innerHTML = [
+    { label:'Compromisos electorales', value: fmtInt(pe.length), sub: `${pe.filter(r=>r.status==='REALIZADO').length} realizados` },
+    { label:'Expedientes 2024', value: fmtInt(p24.length), sub:'todos terminados' },
+    { label:'Expedientes 2025', value: fmtInt(p25.length), sub:`${p25.filter(r=>r.status==='FINALIZADO').length} finalizados` },
+    { label:'Expedientes 2026', value: fmtInt(p26.length), sub:`${p26.filter(r=>r.status==='FINALIZADO').length} finalizados` },
+  ].map(k => `
+    <div class="stat-card">
+      <p class="text-xs text-gray-500">${k.label}</p>
+      <p class="text-xl font-bold text-gray-800">${k.value}</p>
+      <p class="text-xs text-gray-400">${k.sub}</p>
+    </div>`).join('');
+
+  /* PE doughnut */
+  const peByStatus = groupBy(pe, r => r.status);
+  const peLabels = Object.keys(peByStatus);
+  makeChart('chart-sc-pe','doughnut', peLabels,
+    [{ data: peLabels.map(s => peByStatus[s].length),
+       backgroundColor: peLabels.map(s => STATUS_COLOURS[s]||'#cbd5e1'), borderWidth:1 }],
+    { extra:{ plugins:{ legend:{ position:'bottom', labels:{ font:{size:10} } } } } }
+  );
+
+  /* P24 doughnut */
+  const p24ByStatus = groupBy(p24, r => r.status);
+  const p24Labels = Object.keys(p24ByStatus);
+  makeChart('chart-sc-p24','doughnut', p24Labels,
+    [{ data: p24Labels.map(s => p24ByStatus[s].length),
+       backgroundColor: p24Labels.map(s => STATUS_COLOURS[s]||'#cbd5e1'), borderWidth:1 }],
+    { extra:{ plugins:{ legend:{ position:'bottom', labels:{ font:{size:10} } } } } }
+  );
+
+  /* P25 doughnut */
+  const p25ByStatus = groupBy(p25, r => r.status);
+  const p25Labels = Object.keys(p25ByStatus);
+  makeChart('chart-sc-p25','doughnut', p25Labels,
+    [{ data: p25Labels.map(s => p25ByStatus[s].length),
+       backgroundColor: p25Labels.map(s => STATUS_COLOURS[s]||'#cbd5e1'), borderWidth:1 }],
+    { extra:{ plugins:{ legend:{ position:'bottom', labels:{ font:{size:10} } } } } }
+  );
+
+  /* P26 doughnut */
+  const p26ByStatus = groupBy(p26, r => r.status);
+  const p26Labels = Object.keys(p26ByStatus);
+  makeChart('chart-sc-p26','doughnut', p26Labels,
+    [{ data: p26Labels.map(s => p26ByStatus[s].length),
+       backgroundColor: p26Labels.map(s => STATUS_COLOURS[s]||'#cbd5e1'), borderWidth:1 }],
+    { extra:{ plugins:{ legend:{ position:'bottom', labels:{ font:{size:10} } } } } }
+  );
+
+  /* PE commitments table */
+  const sortedPe = applySort('sc-pe-table', pe);
+  document.getElementById('sc-pe-table').innerHTML = sortedPe.map(r => `
+    <tr class="table-row border-b">
+      <td class="px-4 py-2 font-mono text-xs text-gray-500">${r.key}</td>
+      <td class="px-4 py-2 max-w-sm">${r.summary}</td>
+      <td class="px-4 py-2">${statusPill(r.status)}</td>
+    </tr>`).join('');
+  applySortIndicators('sc-pe-table');
+  document.getElementById('sc-pe-table-footer').textContent =
+    `${pe.length} compromisos · ${pe.filter(r=>r.status==='REALIZADO').length} realizados · ${pe.filter(r=>r.status==='EN PROGRESO').length} en progreso`;
+
+  /* combined investments table */
+  const allInv = [
+    ...p24.map(r => ({ ...r, year: 2024 })),
+    ...p25.map(r => ({ ...r, year: 2025 })),
+    ...p26.map(r => ({ ...r, year: 2026 })),
+  ];
+  const sortedInv = applySort('sc-inv-table', allInv);
+  document.getElementById('sc-inv-table').innerHTML = sortedInv.map(r => `
+    <tr class="table-row border-b">
+      <td class="px-4 py-2 text-xs font-bold text-gray-400">${r.year}</td>
+      <td class="px-4 py-2 font-mono text-xs text-gray-500">${r.key}</td>
+      <td class="px-4 py-2 max-w-xs">${r.summary}</td>
+      <td class="px-4 py-2 text-xs text-gray-500">${r.area}</td>
+      <td class="px-4 py-2">${statusPill(r.status)}</td>
+      <td class="px-4 py-2 text-right font-mono text-sm">${r.amount != null ? fmt(r.amount) : '—'}</td>
+    </tr>`).join('');
+  applySortIndicators('sc-inv-table');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   TAB: DETALLE POR ÁREA
+═══════════════════════════════════════════════════════════════════════ */
+function renderArea() {
+  const area = document.getElementById('da-filter-area')?.value || '';
+  const yearBtn = document.querySelector('.year-btn.active')?.dataset.year || 'all';
+  const content = document.getElementById('da-content');
+  if (!area) { content.classList.add('hidden'); return; }
+  content.classList.remove('hidden');
+
+  let rows = [...DATA.p24, ...DATA.p25, ...DATA.p26].filter(r => r.area === area);
+  if (yearBtn !== 'all') rows = rows.filter(r => String(r.year) === yearBtn);
+
+  const totalAmt = sumAmount(rows.filter(r => r.amount != null));
+  document.getElementById('da-kpi-row').innerHTML = [
+    { label:'Expedientes', value: fmtInt(rows.length) },
+    { label:'Importe total', value: fmt(totalAmt) },
+    { label:'Concejales', value: fmtInt(uniqueSorted(rows, r=>r.owner).length) },
+  ].map(k => `
+    <div class="stat-card">
+      <p class="text-xs text-gray-500">${k.label}</p>
+      <p class="text-xl font-bold text-gray-800">${k.value}</p>
+    </div>`).join('');
+
+  const byStatus = groupBy(rows, r => r.status);
+  const sLabels = Object.keys(byStatus);
+  makeChart('chart-da-status','bar', sLabels,
+    [{ data: sLabels.map(s => byStatus[s].length),
+       backgroundColor: sLabels.map(s => STATUS_COLOURS[s]||'#cbd5e1') }],
+    { extra:{ plugins:{ legend:{display:false} } } }
+  );
+
+  const sortedArea = applySort('da-table-body', rows);
+  document.getElementById('da-table-body').innerHTML = sortedArea.map(r => `
+    <tr class="table-row border-b">
+      <td class="px-4 py-2 text-xs font-bold text-gray-400">${r.year}</td>
+      <td class="px-4 py-2 font-mono text-xs text-gray-500">${r.key}</td>
+      <td class="px-4 py-2 max-w-xs">${r.summary}</td>
+      <td class="px-4 py-2 text-sm">${r.owner}</td>
+      <td class="px-4 py-2">${statusPill(r.status)}</td>
+      <td class="px-4 py-2 text-right font-mono text-sm">${r.amount != null ? fmt(r.amount) : '—'}</td>
+    </tr>`).join('');
+  applySortIndicators('da-table-body');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   TAB SWITCHING
+═══════════════════════════════════════════════════════════════════════ */
+const RENDER_FN = {
+  programa:      renderPE,
+  presupuesto24: renderP24,
+  presupuesto25: renderP25,
+  presupuesto26: renderP26,
+  comparativa:   renderComparativa,
+  concejal:      renderScorecard,
+  area:          renderArea,
+};
+
+function activateTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.tab-btn[data-tab="${name}"]`).classList.add('active');
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+  document.getElementById(`tab-${name}`).classList.remove('hidden');
+  RENDER_FN[name]?.();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════════════════════ */
+async function init() {
+  try {
+    const [peRaw, p24Raw, p25Raw, p26Raw] = await Promise.all([
+      loadCSV(DATA_PATH + 'programa-electoral.csv'),
+      loadCSV(DATA_PATH + 'presupuesto-2024.csv'),
+      loadCSV(DATA_PATH + 'presupuesto-2025.csv'),
+      loadCSV(DATA_PATH + 'presupuesto-2026.csv'),
+    ]);
+
+    DATA.pe  = peRaw.map(normPE);
+    DATA.p24 = p24Raw.map(normP24);
+    DATA.p25 = p25Raw.map(normP25);
+    DATA.p26 = p26Raw.map(normP26);
+
+    /* populate selects */
+    const allPersonsPE  = uniqueSorted(DATA.pe, r => r.owner);
+    const allPersonsInv = uniqueSorted([...DATA.p24,...DATA.p25,...DATA.p26], r => r.owner);
+    const allAreasInv   = uniqueSorted([...DATA.p24,...DATA.p25,...DATA.p26], r => r.area);
+    const allAreas25    = uniqueSorted(DATA.p25, r => r.area);
+    const allAreas26    = uniqueSorted(DATA.p26, r => r.area);
+    const allAreas24    = uniqueSorted(DATA.p24, r => r.area);
+
+    populateSelect('pe-filter-person',  allPersonsPE);
+    populateSelect('p24-filter-person', allPersonsInv);
+    populateSelect('p24-filter-area',   allAreas24);
+    populateSelect('p25-filter-person', allPersonsInv);
+    populateSelect('p25-filter-area',   allAreas25);
+    populateSelect('p26-filter-person', allPersonsInv);
+    populateSelect('p26-filter-area',   allAreas26);
+    populateSelect('cmp-filter-person', allPersonsInv);
+    populateSelect('sc-filter-person',  allPersonsInv, '— elige —');
+    populateSelect('da-filter-area',    allAreasInv, '— elige —');
+
+    /* header date */
+    document.getElementById('hdr-last-update').textContent =
+      `Datos cargados: ${new Date().toLocaleDateString('es-ES')}`;
+
+    renderGlobalKPIs();
+
+    /* show app */
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('app').classList.remove('hidden');
+
+    activateTab('programa');
+
+  } catch (err) {
+    document.getElementById('loading').innerHTML = `
+      <div class="text-red-600 text-center p-8 max-w-md">
+        <p class="font-bold text-lg mb-2">Error al cargar los datos</p>
+        <p class="text-sm">${err.message}</p>
+        <p class="mt-4 text-xs text-gray-500">
+          Asegúrate de abrir el dashboard desde un servidor local.<br>
+          Ejemplo: <code>python -m http.server 8000</code> en la carpeta raíz <code>datos-jira/</code>
+        </p>
+      </div>`;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   EVENT LISTENERS
+═══════════════════════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  /* tab buttons */
+  document.querySelectorAll('.tab-btn').forEach(btn =>
+    btn.addEventListener('click', () => activateTab(btn.dataset.tab))
+  );
+
+  /* sortable headers */
+  initSortHeaders();
+
+  /* group-by buttons */
+  document.querySelectorAll('.group-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const tabId = this.dataset.tab;
+      document.querySelectorAll(`.group-btn[data-tab="${tabId}"]`).forEach(b => {
+        b.classList.remove('active','bg-white');
+        b.classList.add('bg-gray-50');
+      });
+      this.classList.add('active','bg-white');
+      this.classList.remove('bg-gray-50');
+      RENDER_FN[tabId === 'pe' ? 'programa' : tabId === 'p24' ? 'presupuesto24' : tabId === 'p26' ? 'presupuesto26' : 'presupuesto25']?.();
+    });
+  });
+
+  /* year buttons */
+  document.querySelectorAll('.year-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.year-btn').forEach(b => {
+        b.classList.remove('active','bg-white');
+        b.classList.add('bg-gray-50');
+      });
+      this.classList.add('active','bg-white');
+      this.classList.remove('bg-gray-50');
+      renderArea();
+    });
+  });
+
+  /* filters */
+  document.getElementById('pe-filter-person')?.addEventListener('change', renderPE);
+  document.getElementById('pe-search')?.addEventListener('input',  renderPE);
+  document.getElementById('p24-filter-person')?.addEventListener('change', renderP24);
+  document.getElementById('p24-filter-area')?.addEventListener('change',   renderP24);
+  document.getElementById('p24-search')?.addEventListener('input',         renderP24);
+  document.getElementById('p25-filter-person')?.addEventListener('change', renderP25);
+  document.getElementById('p25-filter-area')?.addEventListener('change',   renderP25);
+  document.getElementById('p25-search')?.addEventListener('input',         renderP25);
+  document.getElementById('p26-filter-person')?.addEventListener('change', renderP26);
+  document.getElementById('p26-filter-area')?.addEventListener('change',   renderP26);
+  document.getElementById('p26-search')?.addEventListener('input',         renderP26);
+  document.getElementById('cmp-filter-person')?.addEventListener('change', renderComparativa);
+  document.getElementById('sc-filter-person')?.addEventListener('change',  renderScorecard);
+  document.getElementById('da-filter-area')?.addEventListener('change',    renderArea);
+
+  init();
+});
+</script>
+</body>
+</html>
