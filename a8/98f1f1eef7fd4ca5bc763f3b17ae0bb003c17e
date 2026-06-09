@@ -1,0 +1,26 @@
+dashboard/index.html
+  s_cdca91c84cdebe::t_d127eabcc97c6d 843
+  s_cdca91c84cdebe::t_69e439aa2ea511 897
+  s_cdca91c84cdebe::t_58c1dddaf78ea7 1177
+  s_cdca91c84cdebe::t_c259c74ce5e5d5 969
+  s_cdca91c84cdebe::t_8edf6c92758ad6 1042
+  s_cdca91c84cdebe::t_09f2a412788d56 1159
+  s_cdca91c84cdebe::t_570eba7093b5c2 565-571
+  s_cdca91c84cdebe::t_968cd58934dc7d 1222
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.6",
+  "base_commit_sha": "a898f1f1eef7fd4ca5bc763f3b17ae0bb003c17e",
+  "prompts": {},
+  "sessions": {
+    "s_cdca91c84cdebe": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_156628fc3ffeSFVAvqeLFeIdVT",
+        "model": "claude-sonnet-4.6"
+      },
+      "human_author": "Guillermo López <willyaranda@gmail.com>"
+    }
+  }
+}
