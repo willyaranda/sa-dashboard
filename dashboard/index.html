@@ -562,6 +562,13 @@ function statusPill(s) {
   return `<span class="pill ${cls}">${s}</span>`;
 }
 
+function jiraLink(key) {
+  if (!key) return '';
+  const url = `https://aytoarandadeduero.atlassian.net/browse/${key}`;
+  return `<a href="${url}" target="_blank" rel="noopener noreferrer"
+     class="font-mono text-xs text-blue-600 hover:text-blue-800 hover:underline">${key}</a>`;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════
    SORT ENGINE
    Each table header has data-col (field name) and data-tbody (tbody id).
@@ -833,7 +840,7 @@ function renderPE() {
   const tbody = document.getElementById('pe-table-body');
   tbody.innerHTML = tableRows.map(r => `
     <tr class="table-row border-b">
-      <td class="px-4 py-2 font-mono text-xs text-gray-500">${r.key}</td>
+      <td class="px-4 py-2">${jiraLink(r.key)}</td>
       <td class="px-4 py-2 max-w-xs">${r.summary}</td>
       <td class="px-4 py-2 text-sm">${r.owner}</td>
       <td class="px-4 py-2">${statusPill(r.status)}</td>
@@ -887,7 +894,7 @@ function renderP24() {
   tableRows = applySort('p24-table-body', tableRows);
   document.getElementById('p24-table-body').innerHTML = tableRows.map(r => `
     <tr class="table-row border-b">
-      <td class="px-4 py-2 font-mono text-xs text-gray-500">${r.key}</td>
+      <td class="px-4 py-2">${jiraLink(r.key)}</td>
       <td class="px-4 py-2 max-w-xs">${r.summary}</td>
       <td class="px-4 py-2 text-sm">${r.owner}</td>
       <td class="px-4 py-2 text-xs text-gray-500">${r.area}</td>
@@ -959,7 +966,7 @@ function renderP25() {
   const tbody = document.getElementById('p25-table-body');
   tbody.innerHTML = tableRows.map(r => `
     <tr class="table-row border-b">
-      <td class="px-4 py-2 font-mono text-xs text-gray-500">${r.key}</td>
+      <td class="px-4 py-2">${jiraLink(r.key)}</td>
       <td class="px-4 py-2 max-w-xs">${r.summary}</td>
       <td class="px-4 py-2 text-sm">${r.owner}</td>
       <td class="px-4 py-2 text-xs text-gray-500">${r.area}</td>
@@ -1032,7 +1039,7 @@ function renderP26() {
   const tbody = document.getElementById('p26-table-body');
   tbody.innerHTML = tableRows.map(r => `
     <tr class="table-row border-b">
-      <td class="px-4 py-2 font-mono text-xs text-gray-500">${r.key}</td>
+      <td class="px-4 py-2">${jiraLink(r.key)}</td>
       <td class="px-4 py-2 max-w-xs">${r.summary}</td>
       <td class="px-4 py-2 text-sm">${r.owner}</td>
       <td class="px-4 py-2 text-xs text-gray-500">${r.area}</td>
@@ -1149,7 +1156,7 @@ function renderScorecard() {
   const sortedPe = applySort('sc-pe-table', pe);
   document.getElementById('sc-pe-table').innerHTML = sortedPe.map(r => `
     <tr class="table-row border-b">
-      <td class="px-4 py-2 font-mono text-xs text-gray-500">${r.key}</td>
+      <td class="px-4 py-2">${jiraLink(r.key)}</td>
       <td class="px-4 py-2 max-w-sm">${r.summary}</td>
       <td class="px-4 py-2">${statusPill(r.status)}</td>
     </tr>`).join('');
@@ -1167,7 +1174,7 @@ function renderScorecard() {
   document.getElementById('sc-inv-table').innerHTML = sortedInv.map(r => `
     <tr class="table-row border-b">
       <td class="px-4 py-2 text-xs font-bold text-gray-400">${r.year}</td>
-      <td class="px-4 py-2 font-mono text-xs text-gray-500">${r.key}</td>
+      <td class="px-4 py-2">${jiraLink(r.key)}</td>
       <td class="px-4 py-2 max-w-xs">${r.summary}</td>
       <td class="px-4 py-2 text-xs text-gray-500">${r.area}</td>
       <td class="px-4 py-2">${statusPill(r.status)}</td>
@@ -1212,7 +1219,7 @@ function renderArea() {
   document.getElementById('da-table-body').innerHTML = sortedArea.map(r => `
     <tr class="table-row border-b">
       <td class="px-4 py-2 text-xs font-bold text-gray-400">${r.year}</td>
-      <td class="px-4 py-2 font-mono text-xs text-gray-500">${r.key}</td>
+      <td class="px-4 py-2">${jiraLink(r.key)}</td>
       <td class="px-4 py-2 max-w-xs">${r.summary}</td>
       <td class="px-4 py-2 text-sm">${r.owner}</td>
       <td class="px-4 py-2">${statusPill(r.status)}</td>
