@@ -1361,6 +1361,13 @@ async function init() {
     DATA.p25 = p25Raw.map(normP25);
     DATA.p26 = p26Raw.map(normP26);
 
+    /* One program per 4-digit code, named as in the newest year (2024 says «…AGUAS», 2025 «…AGUA») */
+    const inv = [...DATA.p24, ...DATA.p25, ...DATA.p26];
+    const programName = {};
+    const codeOf = r => r.area.match(/^\d{4}/)?.[0];
+    inv.forEach(r => { if (codeOf(r)) programName[codeOf(r)] = r.area; });
+    inv.forEach(r => { if (codeOf(r)) r.area = programName[codeOf(r)]; });
+
     /* populate selects */
     const allPersonsPE  = uniqueSorted(DATA.pe, r => r.owner);
     const allPersonsInv = uniqueSorted([...DATA.p24,...DATA.p25,...DATA.p26], r => r.owner);
