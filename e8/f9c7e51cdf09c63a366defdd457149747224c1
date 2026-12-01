@@ -1,0 +1,25 @@
+dashboard/index.html
+  s_46ed049cfc6425::t_9798a532fdaba7 7,391,418-423,502-526,528-529,580-581,682-695,1144,1148,1151-1152,1160-1169,1305-1309
+dashboard/tailwind.config.js
+  s_46ed049cfc6425::t_a0dedad9e19efb 1-3
+dashboard/tailwind.css
+  s_46ed049cfc6425::t_a0dedad9e19efb 1
+dashboard/tailwind.input.css
+  s_46ed049cfc6425::t_a0dedad9e19efb 1-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e8f9c7e51cdf09c63a366defdd457149747224c1",
+  "prompts": {},
+  "sessions": {
+    "s_46ed049cfc6425": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a82178a-c05e-4cac-94c3-29e4268ec200",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Guillermo López <willyaranda@gmail.com>"
+    }
+  }
+}
