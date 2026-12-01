@@ -1,0 +1,22 @@
+dashboard/index.html
+  s_46ed049cfc6425::t_231a6e9877a44e 369-372,1114-1141
+  s_46ed049cfc6425::t_d803994f919fa3 579,581
+  s_46ed049cfc6425::t_c6448062fa8e9a 433-449
+  s_46ed049cfc6425::t_3a44a6861a8ebf 450,1142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "382de3fffb7ff87a525454788d8e6cc1dacb6243",
+  "prompts": {},
+  "sessions": {
+    "s_46ed049cfc6425": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a82178a-c05e-4cac-94c3-29e4268ec200",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Guillermo López <willyaranda@gmail.com>"
+    }
+  }
+}
