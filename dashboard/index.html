@@ -75,7 +75,7 @@
     <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="presupuesto24">Presupuesto 2024</button>
     <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="presupuesto25">Presupuesto 2025</button>
     <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="presupuesto26">Presupuesto 2026</button>
-    <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="comparativa">Comparativa 2025/2026</button>
+    <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="comparativa">Comparativa por años</button>
     <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="concejal">Ficha concejal</button>
     <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="area">Detalle por área</button>
   </nav>
@@ -346,14 +346,13 @@
           <option value="">Todos</option>
         </select>
       </div>
-      <div>
-        <label class="text-xs text-gray-500 block mb-1">Programa</label>
-        <select id="cmp-filter-area" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
-          <option value="">Todos</option>
-        </select>
-      </div>
     </div>
-    <div class="grid md:grid-cols-2 gap-4">
+    <p class="text-xs text-gray-500">Vista de todo el ayuntamiento. Para un programa concreto, usa «Detalle por área».</p>
+    <div class="grid md:grid-cols-3 gap-4">
+      <div class="stat-card">
+        <p class="text-xs text-gray-500">Expedientes 2024</p>
+        <p id="cmp-count24" class="text-2xl font-bold text-gray-700"></p>
+      </div>
       <div class="stat-card">
         <p class="text-xs text-gray-500">Expedientes 2025</p>
         <p id="cmp-count25" class="text-2xl font-bold text-gray-700"></p>
@@ -364,19 +363,18 @@
       </div>
     </div>
     <div class="bg-white rounded-2xl shadow p-5">
-      <h3 class="font-semibold mb-3 text-gray-700">Estado de los expedientes — 2025 vs 2026 (%)</h3>
+      <h3 class="font-semibold mb-3 text-gray-700">Avance de los expedientes por año (%)</h3>
+      <p class="text-xs text-gray-500 mb-4">Los estados de Jira de cada año agrupados en cinco, para poder compararlos.</p>
       <canvas id="chart-cmp-status" height="90"></canvas>
       <p id="chart-cmp-status-note" class="text-xs text-amber-700 mt-2"></p>
     </div>
-    <div class="grid md:grid-cols-2 gap-6">
-      <div class="bg-white rounded-2xl shadow p-5">
-        <h3 class="font-semibold mb-3 text-gray-700">Expedientes por área — 2025 vs 2026</h3>
-        <canvas id="chart-cmp-area"></canvas>
-      </div>
-      <div class="bg-white rounded-2xl shadow p-5">
-        <h3 class="font-semibold mb-3 text-gray-700">Expedientes por concejal — 2025 vs 2026</h3>
-        <canvas id="chart-cmp-person"></canvas>
-      </div>
+    <div class="bg-white rounded-2xl shadow p-5">
+      <h3 class="font-semibold mb-3 text-gray-700">Expedientes por concejal y año</h3>
+      <canvas id="chart-cmp-person" height="90"></canvas>
+    </div>
+    <div class="bg-white rounded-2xl shadow p-5">
+      <h3 class="font-semibold mb-3 text-gray-700">Expedientes por área y año</h3>
+      <div id="chart-cmp-area-wrap" style="position: relative"><canvas id="chart-cmp-area" style="max-height: none"></canvas></div>
     </div>
   </section>
 
@@ -1143,45 +1141,39 @@ function renderP26() {
 ═══════════════════════════════════════════════════════════════════════ */
 function renderComparativa() {
   const person = document.getElementById('cmp-filter-person')?.value || '';
-  let r25 = DATA.p25;
-  let r26 = DATA.p26;
-  const area = document.getElementById('cmp-filter-area')?.value || '';
-  if (person) { r25 = r25.filter(r => r.owner === person); r26 = r26.filter(r => r.owner === person); }
-  if (area)   { r25 = r25.filter(r => r.area  === area);   r26 = r26.filter(r => r.area  === area); }
+  const byYear = { 2024: DATA.p24, 2025: DATA.p25, 2026: DATA.p26 };
+  if (person) for (const y in byYear) byYear[y] = byYear[y].filter(r => r.owner === person);
+  const years = Object.keys(byYear);
+  const all = Object.values(byYear).flat();
+  const YEAR_COLOURS = { 2024: '#cbd5e1', 2025: '#94a3b8', 2026: '#3b82f6' };
 
-  document.getElementById('cmp-count25').textContent = fmtInt(r25.length);
-  document.getElementById('cmp-count26').textContent = fmtInt(r26.length);
+  years.forEach(y => { document.getElementById('cmp-count' + y.slice(2)).textContent = fmtInt(byYear[y].length); });
 
-  /* all areas union */
-  const allAreas = [...new Set([...r25.map(r=>r.area), ...r26.map(r=>r.area)])].sort();
-  const by25area = groupBy(r25, r => r.area);
-  const by26area = groupBy(r26, r => r.area);
-  makeChart('chart-cmp-area', 'bar', allAreas,
-    [
-      { label:'2025', data: allAreas.map(a=>(by25area[a]||[]).length), backgroundColor:'#94a3b8' },
-      { label:'2026', data: allAreas.map(a=>(by26area[a]||[]).length), backgroundColor:'#3b82f6' },
-    ],
-    { extra: { plugins:{ legend:{position:'top'} } } }
-  );
+  /* one bar per year for every area / person */
+  const perYear = (id, keyOf, extra = {}) => {
+    const keys = [...new Set(all.map(keyOf))].sort();
+    makeChart(id, 'bar', keys,
+      years.map(y => {
+        const by = groupBy(byYear[y], keyOf);
+        return { label: y, data: keys.map(k => (by[k] || []).length), backgroundColor: YEAR_COLOURS[y] };
+      }),
+      { extra: { plugins: { legend: { position: 'top' } }, ...extra } }
+    );
+  };
+  perYear('chart-cmp-person', r => r.owner);
+  /* ~50 programs × 3 years only read as horizontal bars, with room for every name */
+  document.getElementById('chart-cmp-area-wrap').style.height = `${80 + new Set(all.map(r => r.area)).size * 30}px`;
+  perYear('chart-cmp-area', r => r.area, {
+    indexAxis: 'y',
+    maintainAspectRatio: false,
+    scales: {
+      x: { position: 'top', ticks: { precision: 0 } },
+      y: { ticks: { autoSkip: false, font: { size: 11 } } },
+    },
+  });
 
-  /* persons */
-  const allPersons = [...new Set([...r25.map(r=>r.owner), ...r26.map(r=>r.owner)])].sort();
-  const by25p = groupBy(r25, r => r.owner);
-  const by26p = groupBy(r26, r => r.owner);
-  makeChart('chart-cmp-person', 'bar', allPersons,
-    [
-      { label:'2025', data: allPersons.map(p=>(by25p[p]||[]).length), backgroundColor:'#94a3b8' },
-      { label:'2026', data: allPersons.map(p=>(by26p[p]||[]).length), backgroundColor:'#3b82f6' },
-    ],
-    { extra: { plugins:{ legend:{position:'top'} } } }
-  );
-
-  /* status share per year, 100% stacked */
-  const all = [...r25, ...r26];
-  const statuses = [...new Set(all.map(r => r.status))]
-    .sort((a, b) => all.filter(r => r.status === b).length - all.filter(r => r.status === a).length);
-  yearShareChart('chart-cmp-status', { 2025: r25, 2026: r26 },
-    statuses.map(s => [s, STATUS_COLOURS[s] || '#cbd5e1', r => r.status === s]));
+  yearShareChart('chart-cmp-status', byYear,
+    BUCKETS.map(([k, label, colour]) => [label, colour, r => bucketOf(r.status) === k]));
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -1384,7 +1376,6 @@ async function init() {
     populateSelect('p26-filter-person', allPersonsInv);
     populateSelect('p26-filter-area',   allAreas26);
     populateSelect('cmp-filter-person', allPersonsInv);
-    populateSelect('cmp-filter-area',   uniqueSorted([...DATA.p25,...DATA.p26], r => r.area));
     populateSelect('sc-filter-person',  allPersonsInv, '— elige —');
     populateSelect('da-filter-area',    allAreasInv, '— elige —');
 
@@ -1467,7 +1458,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('p26-filter-area')?.addEventListener('change',   renderP26);
   document.getElementById('p26-search')?.addEventListener('input',         renderP26);
   document.getElementById('cmp-filter-person')?.addEventListener('change', renderComparativa);
-  document.getElementById('cmp-filter-area')?.addEventListener('change',   renderComparativa);
   document.getElementById('sc-filter-person')?.addEventListener('change',  renderScorecard);
   document.getElementById('da-filter-area')?.addEventListener('change',    renderArea);
 
