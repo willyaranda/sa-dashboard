@@ -1,0 +1,21 @@
+dashboard/tailwind.css
+  s_46ed049cfc6425::t_324883e29a1c51 1
+dashboard/index.html
+  s_46ed049cfc6425::t_324883e29a1c51 471-476,508,510-532,537-546,1229-1267
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "06a67c10ffd630ff692f2049ee4245433d8db0bc",
+  "prompts": {},
+  "sessions": {
+    "s_46ed049cfc6425": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a82178a-c05e-4cac-94c3-29e4268ec200",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Guillermo López <willyaranda@gmail.com>"
+    }
+  }
+}
