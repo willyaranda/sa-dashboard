@@ -1,0 +1,19 @@
+dashboard/index.html
+  s_46ed049cfc6425::t_492dcdf436adfa 352-357,1080,1082,1306,1387
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "829f3a6510a71addde6e42455947d2e01231a9d7",
+  "prompts": {},
+  "sessions": {
+    "s_46ed049cfc6425": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a82178a-c05e-4cac-94c3-29e4268ec200",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Guillermo López <willyaranda@gmail.com>"
+    }
+  }
+}
