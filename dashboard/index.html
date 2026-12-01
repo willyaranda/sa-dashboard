@@ -31,6 +31,7 @@
     .s-contrato-menor  { background:#dbeafe; color:#1e40af; }
     .s-pres2026        { background:#111827; color:#ffffff; }
     .s-pres2025        { background:#111827; color:#ffffff; }
+    .s-evaluacion      { background:#ede9fe; color:#5b21b6; }
     canvas             { max-height: 320px; }
     .table-row:hover   { background: #f0f9ff; }
     /* sortable headers */
@@ -510,6 +511,12 @@ const STATUS_COLOURS = {
   'CONTRATO MENOR':       '#3b82f6',
   'PRES2026':             '#111827',
   'PRES2025':             '#111827',
+  'P2027':                '#111827',
+  'PENDIENTE':            '#9ca3af',
+  'RECHAZADO o CAMBIO INV.':'#ef4444',
+  'EN CONTRATACIÓN':      '#fcd34d',
+  'EVALUACIÓN':           '#c4b5fd',
+  'Pospuesto / redefinido':'#f59e0b',
 };
 
 const STATUS_CSS = {
@@ -531,6 +538,12 @@ const STATUS_CSS = {
   'CONTRATO MENOR':       's-contrato-menor',
   'PRES2026':             's-pres2026',
   'PRES2025':             's-pres2025',
+  'P2027':                's-pres2026',
+  'PENDIENTE':            's-pendiente',
+  'RECHAZADO o CAMBIO INV.':'s-rechazado',
+  'EN CONTRATACIÓN':      's-licitacion',
+  'EVALUACIÓN':           's-evaluacion',
+  'Pospuesto / redefinido':'s-parcialmente',
 };
 
 const PERSON_COLOURS = [
@@ -731,7 +744,7 @@ function normP25(row) {
 }
 
 function normP26(row) {
-  const raw = (row['Campo personalizado (Crédito RC / expediente)'] || '').trim();
+  const raw = (row['Campo personalizado (Crédito RC)'] || '').trim();
   return {
     year:   2026,
     key:    row['Clave de incidencia']?.trim(),
@@ -777,7 +790,7 @@ function renderGlobalKPIs() {
 
   const kpis = [
     { label: 'Compromisos electorales', value: fmtInt(peTotal), sub: `${peRealizado} realizados` },
-    { label: 'Expedientes 2024', value: fmtInt(p24.length), sub: 'todos terminados' },
+    { label: 'Expedientes 2024', value: fmtInt(p24.length), sub: `${p24.filter(r=>r.status==='Terminado').length} terminados` },
     { label: 'Expedientes 2025', value: fmtInt(p25.length), sub: `${p25.filter(r=>r.status==='FINALIZADO').length} finalizados` },
     { label: 'Expedientes 2026', value: fmtInt(p26.length), sub: `${p26.filter(r=>r.status==='FINALIZADO').length} finalizados` },
   ];

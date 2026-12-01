@@ -1,4 +1,4 @@
-Tipo de Incidencia,Clave de incidencia,ID de la incidencia,Resumen,Principal,Clave principal,Parent summary,Persona asignada,ID de la persona asignada,Estado,Campo personalizado (Num expediente),Campo personalizado (Crédito RC / expediente)
+﻿Tipo de Incidencia,Clave de incidencia,ID de la incidencia,Resumen,Principal,Clave principal,Parent summary,Persona asignada,ID de la persona asignada,Estado,Campo personalizado (Num expediente),Campo personalizado (Crédito RC / expediente)
 Inversión,P2025-214,14040,Equipos de transmisión,10827,P2025-1,1320 SEGURIDAD,Juanma Martín,712020:833183dc-be4e-4fe8-97d5-1c39cd680e7d,EN EJECUCIÓN / COMPRA,2025/00026130K,15389.38
 Inversión,P2025-2,10828,Redacción planta baja edificio para sala de tiro,10827,P2025-1,1320 SEGURIDAD,Juanma Martín,712020:833183dc-be4e-4fe8-97d5-1c39cd680e7d,PRES2026,,
 Inversión,P2025-35,10861,Mejora de semáforos,10829,P2025-3,1330 ORDENACIÓN DEL TRÁFICO Y ESTACIONAMIENTO,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,EN EJECUCIÓN / COMPRA,2025/00016325Z,25000.0
@@ -36,8 +36,6 @@ Inversión,P2025-65,10891,Obras reurbanización ensanche aceras calle Padre Jana
 Inversión,P2025-58,10884,Dirección facultativa y coordinación seguridad y salud reurbanización calle Padre Janariz,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,EN EJECUCIÓN / COMPRA,2025/00027048L y 2024/21453V,8109.8
 Inversión,P2025-54,10880,Redacción proyecto urbanización calle El Carro,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,EN EJECUCIÓN / COMPRA,2025/00027182S,14000.0
 Inversión,P2025-50,10876,Redacción proyecto urbanización calle Juana de Castilla,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,EN EJECUCIÓN / COMPRA,2025/00027184V,7500.0
-Inversión,P2025-48,10874,Redacción calle Pedrote,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,EN EJECUCIÓN / COMPRA,2025/00027183Q,18000.0
-Inversión,P2025-45,10871,Redacción peatonalización de la calle Soria,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,EN EJECUCIÓN / COMPRA,2025/00027181Z,
 Inversión,P2025-216,14422,DF y SS asfaltado camino San Ignacio,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,FINALIZADO,2025/00026168J,2916.56
 Inversión,P2025-212,13971,Asfaltado camino San Ignacio,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,FINALIZADO,2025/00025842D,45689.06
 Inversión,P2025-201,13654,Redes y postes para Glorieta Rosales,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,FINALIZADO,,1621.88
@@ -45,12 +43,14 @@ Inversión,P2025-180,13105,Punto de recarga de vehículo eléctrico,10834,P2025-
 Inversión,P2025-172,12845,Reparación aceras polígonos,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,FINALIZADO,2024/00023124D y 2025/00013276R,362912.68
 Inversión,P2025-76,10902,Suministro de señales de tráfico,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,FINALIZADO,2025/00012127W y 2024/00022330C,30093.67
 Inversión,P2025-73,10899,Miniexcavadora,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,FINALIZADO,2024/00022375L  2025/00014176G,44044.0
-Inversión,P2025-71,10897,Camion 3500kg plataforma,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,FINALIZADO,2025/00017062S 2025/00016268A,54266.43
+Inversión,P2025-71,10897,Camión 3500kg plataforma,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,FINALIZADO,2025/00017062S 2025/00016268A,54266.43
 Inversión,P2025-69,10895,Estudio viales campaña de asfaltado obras,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,FINALIZADO,2025/00024627J,18150.0
 Inversión,P2025-68,10894,Vehículo brigada de obras,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,FINALIZADO,2024/00026399H y 2024/00020443L,35041.32
 Inversión,P2025-67,10893,Pintado de viales,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,FINALIZADO,,0.0
 Inversión,P2025-63,10889,Obras reurbanización parcial calle Carrequemada,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,FINALIZADO,2025/00025327T,48368.98
 Inversión,P2025-56,10882,Dirección facultativa y coordinación seguridad y salud reurbanización parcial calle Carrequemada,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,FINALIZADO,2025/00026037C,3251.69
+Inversión,P2025-48,10874,Redacción calle Pedrote,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,FINALIZADO,2025/00027183Q,18000.0
+Inversión,P2025-45,10871,Redacción peatonalización de la calle Soria,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,FINALIZADO,2025/00027181Z,
 Inversión,P2025-72,10898,Adquisición de camión para brigada de obras,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,RECHAZADO,,
 Inversión,P2025-62,10888,Obras reurbanización parcial calle San Gregorio,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,RECHAZADO,,
 Inversión,P2025-61,10887,Obras reurbanización calle El Carro,10834,P2025-8,1530 VÍAS PÚBLICAS URBANAS,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,RECHAZADO,,
@@ -122,7 +122,7 @@ Inversión,P2025-124,10950,Las Francesas. Reparación de aleros,10850,P2025-24,3
 Inversión,P2025-125,10951,Las Francesas. Calefacción en el ático y salas de estudio,10850,P2025-24,3370 CENTROS CÍVICOS,José Antonio Fuertes,712020:82237593-0757-4daf-9aee-688a953a3beb,PRES2026,2025/00020894Y,40000.0
 Inversión,P2025-171,12843,"Contratación de suministro e instalación de 7 ventanas para la Banda Municipal de Música ""Villa de Aranda"". Edificio de las Francesas",10851,P2025-25,3372 BANDA DE MÚSICA,José Antonio Fuertes,712020:82237593-0757-4daf-9aee-688a953a3beb,FINALIZADO,2025/00010473G,7000.0
 Inversión,P2025-127,10953,"Adquisición instrumentos musicales, imagen y sonido",10851,P2025-25,3372 BANDA DE MÚSICA,José Antonio Fuertes,712020:82237593-0757-4daf-9aee-688a953a3beb,FINALIZADO,,7000.0
-Inversión,P2025-128,10954,Obras Centro de Arte Joven (CAJ),10852,P2025-26,3373 CASA DE LA JUVENTUD Y CENTRO ARTE JOVEN,Carlos Medina,712020:06232665-9277-44d9-bb64-ba2418812c69,PRES2026,,
+Inversión,P2025-128,10954,Obras Centro de Arte Joven (CAJ),10852,P2025-26,3373 CASA DE LA JUVENTUD Y CENTRO ARTE JOVEN,Carlos Medina,712020:06232665-9277-44d9-bb64-ba2418812c69,PRES2026,2026/29132Y,
 Inversión,P2025-133,10959,Vallas bajas y antiavalancha,10853,P2025-27,3380 FESTEJOS,José Antonio Fuertes,712020:82237593-0757-4daf-9aee-688a953a3beb,FINALIZADO,2025/00021116K,12000.0
 Inversión,P2025-132,10958,Mesas y sillas plegables,10853,P2025-27,3380 FESTEJOS,José Antonio Fuertes,712020:82237593-0757-4daf-9aee-688a953a3beb,FINALIZADO,2025/00016229X,5977.4
 Inversión,P2025-131,10957,"Adquisición de dos módulos de tres gradas, de cuatro alturas para 192 personas (y movilidad reducida)",10853,P2025-27,3380 FESTEJOS,José Antonio Fuertes,712020:82237593-0757-4daf-9aee-688a953a3beb,FINALIZADO,2025/00004378A       2024/00023025W 2025/00012372V,22990.0
@@ -166,7 +166,7 @@ Inversión,P2025-151,10977,Desarrollo puerto seco,10856,P2025-30,4330 DESARROLLO
 Inversión,P2025-150,10976,Ampliación polígono Prado Marina,10856,P2025-30,4330 DESARROLLO ECONÓMICO,Juanma Martín,712020:833183dc-be4e-4fe8-97d5-1c39cd680e7d,PRES2026,,
 Inversión,P2025-154,10980,"Estudio líneas, viabilidad y redacción de pliego",10857,P2025-31,4411 TRANSPORTE URBANO DE VIAJEROS,Guillermo López,712020:0261f875-dc97-4989-9885-c20b65962a5f,FINALIZADO,2024/00027248Q,18029.0
 Inversión,P2025-155,10981,Arreglo de caminos,10858,P2025-32,4540 CAMINOS,Carlos Medina,712020:06232665-9277-44d9-bb64-ba2418812c69,PENDIENTE DE EJECUTAR,,
-Inversión,P2025-160,10986,SmartCity y GIS,10859,P2025-33,9200 ADMINISTRACIÓN GENERAL,Guillermo López,712020:0261f875-dc97-4989-9885-c20b65962a5f,ADJUDICACIÓN,​2025/00006167K,265498.2
+Inversión,P2025-160,10986,SmartCity y GIS,10859,P2025-33,9200 ADMINISTRACIÓN GENERAL,Guillermo López,712020:0261f875-dc97-4989-9885-c20b65962a5f,EN EJECUCIÓN / COMPRA,​2025/00006167K,265498.2
 Inversión,P2025-158,10984,Material informático,10859,P2025-33,9200 ADMINISTRACIÓN GENERAL,Guillermo López,712020:0261f875-dc97-4989-9885-c20b65962a5f,FINALIZADO,2025/00020416B y 2025/00022267E,50000.0
 Inversión,P2025-156,10982,Inversión instalaciones térmicas y de refrigeración,10859,P2025-33,9200 ADMINISTRACIÓN GENERAL,Ana María Hervás,712020:18a5d961-ca5b-478b-86ce-2d96a4401bda,FINALIZADO,2025/00020022P,14391.34
 Inversión,P2025-159,10985,Redacción de proyectos municipales estratégicos y europeos,10859,P2025-33,9200 ADMINISTRACIÓN GENERAL,Antonio Linaje,712020:1627ec15-88d7-45b7-93af-2c507114eec0,PRES2026,,
