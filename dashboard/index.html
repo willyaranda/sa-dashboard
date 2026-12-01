@@ -468,6 +468,12 @@
       </div>
     </div>
     <div id="da-content" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow p-5">
+        <h3 id="da-years-title" class="font-semibold text-gray-700"></h3>
+        <p class="text-xs text-gray-500 mb-4">Porcentaje de expedientes de cada año, agrupados por avance. «En marcha» incluye ejecución, contratación, licitación, evaluación y concejalía propia.</p>
+        <div id="da-years-kpi" class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4"></div>
+        <canvas id="chart-da-years" height="70"></canvas>
+      </div>
       <div id="da-kpi-row" class="grid grid-cols-2 md:grid-cols-3 gap-4"></div>
       <div class="bg-white rounded-2xl shadow p-5">
         <h3 class="font-semibold mb-3 text-gray-700">Expedientes del área</h3>
@@ -499,34 +505,44 @@
 /* ═══════════════════════════════════════════════════════════════════════
    CONSTANTS & COLOUR PALETTES
 ═══════════════════════════════════════════════════════════════════════ */
-/* One entry per Jira status: [chart colour, pill CSS class]. Add new statuses here only. */
+/* One entry per Jira status: [chart colour, pill CSS class, progress bucket]. Add new statuses here only. */
 const STATUS = {
-  'REALIZADO':              ['#10b981', 's-realizado'],
-  'EN PROGRESO':            ['#3b82f6', 's-en-progreso'],
-  'PENDIENTE DE EJECUTAR':  ['#9ca3af', 's-pendiente'],
-  'CUMPLIDO PARCIALMENTE':  ['#f59e0b', 's-parcialmente'],
-  'BLOQUEO DE TERCEROS':    ['#ef4444', 's-bloqueo-ext'],
-  'BLOQUEO INTERNO':        ['#ec4899', 's-bloqueo-int'],
-  'NO CUMPLIDO':            ['#7f1d1d', 's-no-cumplido'],
-  'FINALIZADO':             ['#10b981', 's-finalizado'],
-  'EN EJECUCIÓN / COMPRA':  ['#3b82f6', 's-en-ejecucion'],
-  'Terminado':              ['#10b981', 's-terminado'],
-  'RECHAZADO':              ['#ef4444', 's-rechazado'],
-  'ADJUDICACIÓN':           ['#7dd3fc', 's-adjudicacion'],
-  'LICITACIÓN':             ['#fcd34d', 's-licitacion'],
-  'EN CONCEJALÍA PROPIA':   ['#fef08a', 's-concejalía'],
-  'CONTRATO MENOR':         ['#3b82f6', 's-contrato-menor'],
-  'PRES2026':               ['#111827', 's-pres2026'],
-  'PRES2025':               ['#111827', 's-pres2025'],
-  'P2027':                  ['#111827', 's-pres2026'],
-  'PENDIENTE':              ['#9ca3af', 's-pendiente'],
-  'RECHAZADO o CAMBIO INV.':['#ef4444', 's-rechazado'],
-  'EN CONTRATACIÓN':        ['#fcd34d', 's-licitacion'],
-  'EVALUACIÓN':             ['#c4b5fd', 's-evaluacion'],
-  'Pospuesto / redefinido': ['#f59e0b', 's-parcialmente'],
+  'REALIZADO':              ['#10b981', 's-realizado', 'hecho'],
+  'EN PROGRESO':            ['#3b82f6', 's-en-progreso', 'marcha'],
+  'PENDIENTE DE EJECUTAR':  ['#9ca3af', 's-pendiente', 'sin'],
+  'CUMPLIDO PARCIALMENTE':  ['#f59e0b', 's-parcialmente', 'marcha'],
+  'BLOQUEO DE TERCEROS':    ['#ef4444', 's-bloqueo-ext', 'sin'],
+  'BLOQUEO INTERNO':        ['#ec4899', 's-bloqueo-int', 'sin'],
+  'NO CUMPLIDO':            ['#7f1d1d', 's-no-cumplido', 'descartado'],
+  'FINALIZADO':             ['#10b981', 's-finalizado', 'hecho'],
+  'EN EJECUCIÓN / COMPRA':  ['#3b82f6', 's-en-ejecucion', 'marcha'],
+  'Terminado':              ['#10b981', 's-terminado', 'hecho'],
+  'RECHAZADO':              ['#ef4444', 's-rechazado', 'descartado'],
+  'ADJUDICACIÓN':           ['#7dd3fc', 's-adjudicacion', 'marcha'],
+  'LICITACIÓN':             ['#fcd34d', 's-licitacion', 'marcha'],
+  'EN CONCEJALÍA PROPIA':   ['#fef08a', 's-concejalía', 'marcha'],
+  'CONTRATO MENOR':         ['#3b82f6', 's-contrato-menor', 'marcha'],
+  'PRES2026':               ['#111827', 's-pres2026', 'aplazado'],
+  'PRES2025':               ['#111827', 's-pres2025', 'aplazado'],
+  'P2027':                  ['#111827', 's-pres2026', 'aplazado'],
+  'PENDIENTE':              ['#9ca3af', 's-pendiente', 'sin'],
+  'RECHAZADO o CAMBIO INV.':['#ef4444', 's-rechazado', 'descartado'],
+  'EN CONTRATACIÓN':        ['#fcd34d', 's-licitacion', 'marcha'],
+  'EVALUACIÓN':             ['#c4b5fd', 's-evaluacion', 'marcha'],
+  'Pospuesto / redefinido': ['#f59e0b', 's-parcialmente', 'aplazado'],
 };
 const STATUS_COLOURS = Object.fromEntries(Object.entries(STATUS).map(([k, v]) => [k, v[0]]));
 const STATUS_CSS     = Object.fromEntries(Object.entries(STATUS).map(([k, v]) => [k, v[1]]));
+
+/* Progress buckets so years with different Jira statuses can be compared */
+const BUCKETS = [
+  ['hecho',      'Hecho',             '#10b981'],
+  ['marcha',     'En marcha',         '#3b82f6'],
+  ['sin',        'Sin empezar',       '#9ca3af'],
+  ['aplazado',   'Aplazado a otro año','#111827'],
+  ['descartado', 'Descartado',        '#ef4444'],
+];
+const bucketOf = s => STATUS[s]?.[2] || 'sin';
 
 const PERSON_COLOURS = [
   '#6366f1','#3b82f6','#06b6d4','#10b981','#84cc16',
@@ -1210,6 +1226,45 @@ function renderArea() {
   content.classList.remove('hidden');
 
   let rows = [...DATA.p24, ...DATA.p25, ...DATA.p26].filter(r => r.area === area);
+
+  /* year-by-year progress (ignores the year buttons on purpose) */
+  const years = [2024, 2025, 2026].filter(y => rows.some(r => r.year === y));
+  const byYear = Object.fromEntries(years.map(y => [y, rows.filter(r => r.year === y)]));
+  const pct = (list, keys) => list.length ? list.filter(r => keys.includes(bucketOf(r.status))).length * 100 / list.length : 0;
+  const pctTxt = v => `${Math.round(v)} %`;
+  const moving = y => pct(byYear[y], ['hecho', 'marcha']);
+  document.getElementById('da-years-title').textContent = years.length > 1
+    ? `Hecho o en marcha: ${years.map(y => `${pctTxt(moving(y))} en ${y}`).join(' · ')}`
+    : `Hecho o en marcha en ${years[0]}: ${pctTxt(moving(years[0]))}`;
+  document.getElementById('da-years-kpi').innerHTML = years.map(y => {
+    const list = byYear[y];
+    const done = list.filter(r => bucketOf(r.status) === 'hecho').length;
+    const run  = list.filter(r => bucketOf(r.status) === 'marcha').length;
+    return `<div class="rounded-xl bg-gray-50 p-4">
+      <p class="text-xs text-gray-500">${y} · ${fmtInt(list.length)} expedientes</p>
+      <p class="text-3xl font-bold text-gray-800">${pctTxt(moving(y))}</p>
+      <p class="text-xs text-gray-500">${done} hechos · ${run} en marcha</p>
+    </div>`;
+  }).join('');
+  makeChart('chart-da-years', 'bar', years.map(String),
+    BUCKETS.map(([k, label, colour]) => ({
+      label,
+      data: years.map(y => pct(byYear[y], [k])),
+      counts: years.map(y => byYear[y].filter(r => bucketOf(r.status) === k).length),
+      backgroundColor: colour, borderColor: '#ffffff', borderWidth: 1,
+    })),
+    { extra: {
+        indexAxis: 'y',
+        scales: { x: { stacked: true, max: 100, ticks: { callback: v => v + ' %' } }, y: { stacked: true } },
+        plugins: {
+          legend: { position: 'top' },
+          tooltip: { callbacks: { label: c =>
+            ` ${c.dataset.label}: ${Math.round(c.raw)} % (${c.dataset.counts[c.dataIndex]})` } },
+        },
+      }
+    }
+  );
+
   if (yearBtn !== 'all') rows = rows.filter(r => String(r.year) === yearBtn);
 
   const totalAmt = sumAmount(rows.filter(r => r.amount != null));
