@@ -349,6 +349,12 @@
           <option value="">Todos</option>
         </select>
       </div>
+      <div>
+        <label class="text-xs text-gray-500 block mb-1">Programa</label>
+        <select id="cmp-filter-area" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
+          <option value="">Todos</option>
+        </select>
+      </div>
     </div>
     <div class="grid md:grid-cols-2 gap-4">
       <div class="stat-card">
@@ -1071,7 +1077,9 @@ function renderComparativa() {
   const person = document.getElementById('cmp-filter-person')?.value || '';
   let r25 = DATA.p25;
   let r26 = DATA.p26;
+  const area = document.getElementById('cmp-filter-area')?.value || '';
   if (person) { r25 = r25.filter(r => r.owner === person); r26 = r26.filter(r => r.owner === person); }
+  if (area)   { r25 = r25.filter(r => r.area  === area);   r26 = r26.filter(r => r.area  === area); }
 
   document.getElementById('cmp-count25').textContent = fmtInt(r25.length);
   document.getElementById('cmp-count26').textContent = fmtInt(r26.length);
@@ -1295,6 +1303,7 @@ async function init() {
     populateSelect('p26-filter-person', allPersonsInv);
     populateSelect('p26-filter-area',   allAreas26);
     populateSelect('cmp-filter-person', allPersonsInv);
+    populateSelect('cmp-filter-area',   uniqueSorted([...DATA.p25,...DATA.p26], r => r.area));
     populateSelect('sc-filter-person',  allPersonsInv, '— elige —');
     populateSelect('da-filter-area',    allAreasInv, '— elige —');
 
@@ -1375,6 +1384,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('p26-filter-area')?.addEventListener('change',   renderP26);
   document.getElementById('p26-search')?.addEventListener('input',         renderP26);
   document.getElementById('cmp-filter-person')?.addEventListener('change', renderComparativa);
+  document.getElementById('cmp-filter-area')?.addEventListener('change',   renderComparativa);
   document.getElementById('sc-filter-person')?.addEventListener('change',  renderScorecard);
   document.getElementById('da-filter-area')?.addEventListener('change',    renderArea);
 
