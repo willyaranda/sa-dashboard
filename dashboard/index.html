@@ -366,6 +366,10 @@
         <p id="cmp-count26" class="text-2xl font-bold text-gray-700"></p>
       </div>
     </div>
+    <div class="bg-white rounded-2xl shadow p-5">
+      <h3 class="font-semibold mb-3 text-gray-700">Estado de los expedientes — 2025 vs 2026 (%)</h3>
+      <canvas id="chart-cmp-status" height="90"></canvas>
+    </div>
     <div class="grid md:grid-cols-2 gap-6">
       <div class="bg-white rounded-2xl shadow p-5">
         <h3 class="font-semibold mb-3 text-gray-700">Expedientes por área — 2025 vs 2026</h3>
@@ -408,24 +412,6 @@
       </div>
       <div class="bg-white rounded-2xl shadow overflow-hidden">
         <div class="px-5 py-4 border-b">
-          <h3 class="font-semibold text-gray-700">Compromisos electorales del concejal</h3>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
-              <tr>
-                <th class="px-4 py-3 text-left" data-col="key"     data-tbody="sc-pe-table">Clave</th>
-                <th class="px-4 py-3 text-left" data-col="summary" data-tbody="sc-pe-table">Resumen</th>
-                <th class="px-4 py-3 text-left" data-col="status"  data-tbody="sc-pe-table">Estado</th>
-              </tr>
-            </thead>
-            <tbody id="sc-pe-table"></tbody>
-          </table>
-        </div>
-        <div id="sc-pe-table-footer" class="px-5 py-3 border-t text-xs text-gray-400"></div>
-      </div>
-      <div class="bg-white rounded-2xl shadow overflow-hidden">
-        <div class="px-5 py-4 border-b">
           <h3 class="font-semibold text-gray-700">Inversiones del concejal (2024 + 2025 + 2026)</h3>
         </div>
         <div class="overflow-x-auto">
@@ -443,6 +429,24 @@
             <tbody id="sc-inv-table"></tbody>
           </table>
         </div>
+      </div>
+      <div class="bg-white rounded-2xl shadow overflow-hidden">
+        <div class="px-5 py-4 border-b">
+          <h3 class="font-semibold text-gray-700">Compromisos electorales del concejal</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+              <tr>
+                <th class="px-4 py-3 text-left" data-col="key"     data-tbody="sc-pe-table">Clave</th>
+                <th class="px-4 py-3 text-left" data-col="summary" data-tbody="sc-pe-table">Resumen</th>
+                <th class="px-4 py-3 text-left" data-col="status"  data-tbody="sc-pe-table">Estado</th>
+              </tr>
+            </thead>
+            <tbody id="sc-pe-table"></tbody>
+          </table>
+        </div>
+        <div id="sc-pe-table-footer" class="px-5 py-3 border-t text-xs text-gray-400"></div>
       </div>
     </div>
   </section>
@@ -572,9 +576,9 @@ const CHARTS = {};
 ═══════════════════════════════════════════════════════════════════════ */
 const fmt = n => n == null || isNaN(n) ? '—'
   : new Intl.NumberFormat('es-ES', { style:'currency', currency:'EUR',
-      maximumFractionDigits:2 }).format(n);
+      maximumFractionDigits:2, useGrouping:'always' }).format(n);
 
-const fmtInt = n => new Intl.NumberFormat('es-ES').format(n);
+const fmtInt = n => new Intl.NumberFormat('es-ES', { useGrouping:'always' }).format(n);
 
 function statusPill(s) {
   const cls = STATUS_CSS[s] || 's-pendiente';
@@ -1106,6 +1110,35 @@ function renderComparativa() {
       { label:'2026', data: allPersons.map(p=>(by26p[p]||[]).length), backgroundColor:'#3b82f6' },
     ],
     { extra: { plugins:{ legend:{position:'top'} } } }
+  );
+
+  /* status share per year, 100% stacked */
+  const all = [...r25, ...r26];
+  const statuses = [...new Set(all.map(r => r.status))]
+    .sort((a, b) => all.filter(r => r.status === b).length - all.filter(r => r.status === a).length);
+  const count = (rows, s) => rows.filter(r => r.status === s).length;
+  const pct = (rows, s) => rows.length ? count(rows, s) * 100 / rows.length : 0;
+  makeChart('chart-cmp-status', 'bar', ['2025', '2026'],
+    statuses.map(s => ({
+      label: s,
+      data: [pct(r25, s), pct(r26, s)],
+      counts: [count(r25, s), count(r26, s)],
+      backgroundColor: STATUS_COLOURS[s] || '#cbd5e1',
+      borderColor: '#ffffff', borderWidth: 1,
+    })),
+    { extra: {
+        indexAxis: 'y',
+        scales: {
+          x: { stacked: true, max: 100, ticks: { callback: v => v + ' %' } },
+          y: { stacked: true },
+        },
+        plugins: {
+          legend: { position: 'top' },
+          tooltip: { callbacks: { label: c =>
+            ` ${c.dataset.label}: ${c.raw.toFixed(1).replace('.', ',')} % (${c.dataset.counts[c.dataIndex]})` } },
+        },
+      }
+    }
   );
 }
 
