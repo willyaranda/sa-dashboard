@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .tab-btn.active  { @apply bg-white text-blue-700 shadow font-semibold; }
+  .stat-card       { @apply bg-white rounded-2xl shadow p-5 flex flex-col gap-1; }
+  .pill            { @apply inline-block rounded-full px-2 py-0.5 text-xs font-medium; }
+}

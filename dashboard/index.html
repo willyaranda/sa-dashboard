@@ -4,14 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard · Agrupación 2027</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="tailwind.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <style>
     [x-cloak] { display: none; }
-    .tab-btn.active  { @apply bg-white text-blue-700 shadow font-semibold; }
-    .stat-card       { @apply bg-white rounded-2xl shadow p-5 flex flex-col gap-1; }
-    .pill            { @apply inline-block rounded-full px-2 py-0.5 text-xs font-medium; }
     /* status colours */
     .s-realizado       { background:#d1fae5; color:#065f46; }
     .s-en-progreso     { background:#dbeafe; color:#1e40af; }
@@ -391,7 +388,7 @@
       </select>
     </div>
     <div id="sc-content" class="hidden space-y-6">
-      <div id="sc-kpi-row" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+      <div id="sc-kpi-row" class="grid grid-cols-2 md:grid-cols-3 gap-4"></div>
       <div class="grid md:grid-cols-4 gap-6">
         <div class="bg-white rounded-2xl shadow p-5">
           <h3 class="font-semibold mb-3 text-gray-700">Compromisos electorales</h3>
@@ -418,12 +415,12 @@
         <table class="w-full text-sm">
           <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
             <tr>
-              <th class="px-4 py-3 text-left"  data-col="key"     data-tbody="p25-table-body">Clave</th>
-              <th class="px-4 py-3 text-left"  data-col="summary" data-tbody="p25-table-body">Resumen</th>
-              <th class="px-4 py-3 text-left"  data-col="owner"   data-tbody="p25-table-body">Concejal</th>
-              <th class="px-4 py-3 text-left"  data-col="area"    data-tbody="p25-table-body">Área</th>
-              <th class="px-4 py-3 text-left"  data-col="status"  data-tbody="p25-table-body">Estado</th>
-              <th class="px-4 py-3 text-right" data-col="amount"  data-tbody="p25-table-body">Importe (€)</th>
+              <th class="px-4 py-3 text-left"  data-col="year"    data-tbody="sc-inv-table">Año</th>
+              <th class="px-4 py-3 text-left"  data-col="key"     data-tbody="sc-inv-table">Clave</th>
+              <th class="px-4 py-3 text-left"  data-col="summary" data-tbody="sc-inv-table">Resumen</th>
+              <th class="px-4 py-3 text-left"  data-col="area"    data-tbody="sc-inv-table">Área</th>
+              <th class="px-4 py-3 text-left"  data-col="status"  data-tbody="sc-inv-table">Estado</th>
+              <th class="px-4 py-3 text-right" data-col="amount"  data-tbody="sc-inv-table">Importe (€)</th>
             </tr>
             </thead>
             <tbody id="sc-inv-table"></tbody>
@@ -502,59 +499,34 @@
 /* ═══════════════════════════════════════════════════════════════════════
    CONSTANTS & COLOUR PALETTES
 ═══════════════════════════════════════════════════════════════════════ */
-const STATUS_COLOURS = {
-  'REALIZADO':            '#10b981',
-  'EN PROGRESO':          '#3b82f6',
-  'PENDIENTE DE EJECUTAR':'#9ca3af',
-  'CUMPLIDO PARCIALMENTE':'#f59e0b',
-  'BLOQUEO DE TERCEROS':  '#ef4444',
-  'BLOQUEO INTERNO':      '#ec4899',
-  'NO CUMPLIDO':          '#7f1d1d',
-  'FINALIZADO':           '#10b981',
-  'EN EJECUCIÓN / COMPRA':'#3b82f6',
-  'Terminado':            '#10b981',
-  /* new presupuesto statuses */
-  'RECHAZADO':            '#ef4444',
-  'ADJUDICACIÓN':         '#7dd3fc',
-  'LICITACIÓN':           '#fcd34d',
-  'EN CONCEJALÍA PROPIA': '#fef08a',
-  'CONTRATO MENOR':       '#3b82f6',
-  'PRES2026':             '#111827',
-  'PRES2025':             '#111827',
-  'P2027':                '#111827',
-  'PENDIENTE':            '#9ca3af',
-  'RECHAZADO o CAMBIO INV.':'#ef4444',
-  'EN CONTRATACIÓN':      '#fcd34d',
-  'EVALUACIÓN':           '#c4b5fd',
-  'Pospuesto / redefinido':'#f59e0b',
+/* One entry per Jira status: [chart colour, pill CSS class]. Add new statuses here only. */
+const STATUS = {
+  'REALIZADO':              ['#10b981', 's-realizado'],
+  'EN PROGRESO':            ['#3b82f6', 's-en-progreso'],
+  'PENDIENTE DE EJECUTAR':  ['#9ca3af', 's-pendiente'],
+  'CUMPLIDO PARCIALMENTE':  ['#f59e0b', 's-parcialmente'],
+  'BLOQUEO DE TERCEROS':    ['#ef4444', 's-bloqueo-ext'],
+  'BLOQUEO INTERNO':        ['#ec4899', 's-bloqueo-int'],
+  'NO CUMPLIDO':            ['#7f1d1d', 's-no-cumplido'],
+  'FINALIZADO':             ['#10b981', 's-finalizado'],
+  'EN EJECUCIÓN / COMPRA':  ['#3b82f6', 's-en-ejecucion'],
+  'Terminado':              ['#10b981', 's-terminado'],
+  'RECHAZADO':              ['#ef4444', 's-rechazado'],
+  'ADJUDICACIÓN':           ['#7dd3fc', 's-adjudicacion'],
+  'LICITACIÓN':             ['#fcd34d', 's-licitacion'],
+  'EN CONCEJALÍA PROPIA':   ['#fef08a', 's-concejalía'],
+  'CONTRATO MENOR':         ['#3b82f6', 's-contrato-menor'],
+  'PRES2026':               ['#111827', 's-pres2026'],
+  'PRES2025':               ['#111827', 's-pres2025'],
+  'P2027':                  ['#111827', 's-pres2026'],
+  'PENDIENTE':              ['#9ca3af', 's-pendiente'],
+  'RECHAZADO o CAMBIO INV.':['#ef4444', 's-rechazado'],
+  'EN CONTRATACIÓN':        ['#fcd34d', 's-licitacion'],
+  'EVALUACIÓN':             ['#c4b5fd', 's-evaluacion'],
+  'Pospuesto / redefinido': ['#f59e0b', 's-parcialmente'],
 };
-
-const STATUS_CSS = {
-  'REALIZADO':            's-realizado',
-  'EN PROGRESO':          's-en-progreso',
-  'PENDIENTE DE EJECUTAR':'s-pendiente',
-  'CUMPLIDO PARCIALMENTE':'s-parcialmente',
-  'BLOQUEO DE TERCEROS':  's-bloqueo-ext',
-  'BLOQUEO INTERNO':      's-bloqueo-int',
-  'NO CUMPLIDO':          's-no-cumplido',
-  'FINALIZADO':           's-finalizado',
-  'EN EJECUCIÓN / COMPRA':'s-en-ejecucion',
-  'Terminado':            's-terminado',
-  /* new presupuesto statuses */
-  'RECHAZADO':            's-rechazado',
-  'ADJUDICACIÓN':         's-adjudicacion',
-  'LICITACIÓN':           's-licitacion',
-  'EN CONCEJALÍA PROPIA': 's-concejalía',
-  'CONTRATO MENOR':       's-contrato-menor',
-  'PRES2026':             's-pres2026',
-  'PRES2025':             's-pres2025',
-  'P2027':                's-pres2026',
-  'PENDIENTE':            's-pendiente',
-  'RECHAZADO o CAMBIO INV.':'s-rechazado',
-  'EN CONTRATACIÓN':      's-licitacion',
-  'EVALUACIÓN':           's-evaluacion',
-  'Pospuesto / redefinido':'s-parcialmente',
-};
+const STATUS_COLOURS = Object.fromEntries(Object.entries(STATUS).map(([k, v]) => [k, v[0]]));
+const STATUS_CSS     = Object.fromEntries(Object.entries(STATUS).map(([k, v]) => [k, v[1]]));
 
 const PERSON_COLOURS = [
   '#6366f1','#3b82f6','#06b6d4','#10b981','#84cc16',
@@ -605,8 +577,8 @@ function sortRows(rows, col, dir) {
     let va = a[col] ?? '';
     let vb = b[col] ?? '';
     if (numeric) {
-      va = parseFloat(va) || -Infinity;
-      vb = parseFloat(vb) || -Infinity;
+      va = parseFloat(va); if (Number.isNaN(va)) va = -Infinity;
+      vb = parseFloat(vb); if (Number.isNaN(vb)) vb = -Infinity;
     } else {
       va = String(va).toLowerCase();
       vb = String(vb).toLowerCase();
@@ -707,6 +679,20 @@ function makeChart(id, type, labels, datasets, opts = {}) {
 /* ═══════════════════════════════════════════════════════════════════════
    CSV LOADING
 ═══════════════════════════════════════════════════════════════════════ */
+/* Last commit touching datos/ on GitHub; falls back to the CSV's Last-Modified (local server). */
+async function dataDate() {
+  try {
+    const r = await fetch('https://api.github.com/repos/willyaranda/sa-dashboard/commits?path=datos&per_page=1');
+    if (r.ok) { const [c] = await r.json(); if (c) return new Date(c.commit.committer.date); }
+  } catch {}
+  try {
+    const r = await fetch(DATA_PATH + 'presupuesto-2026.csv', { method: 'HEAD' });
+    const lm = r.headers.get('Last-Modified');
+    if (lm) return new Date(lm);
+  } catch {}
+  return null;
+}
+
 function loadCSV(path) {
   return new Promise((resolve, reject) => {
     Papa.parse(path, {
@@ -1155,14 +1141,15 @@ function renderScorecard() {
   const p24 = DATA.p24.filter(r => r.owner === person);
   const p25 = DATA.p25.filter(r => r.owner === person);
   const p26 = DATA.p26.filter(r => r.owner === person);
-  const totalAmt = sumAmount(p25.filter(r => r.amount != null));
-  const doneAmt  = sumAmount(p25.filter(r => r.status === 'FINALIZADO' && r.amount != null));
+  const money = rows => `${fmt(sumAmount(rows.filter(r => r.status === 'FINALIZADO')))} finalizado`;
 
   document.getElementById('sc-kpi-row').innerHTML = [
     { label:'Compromisos electorales', value: fmtInt(pe.length), sub: `${pe.filter(r=>r.status==='REALIZADO').length} realizados` },
-    { label:'Expedientes 2024', value: fmtInt(p24.length), sub:'todos terminados' },
+    { label:'Expedientes 2024', value: fmtInt(p24.length), sub:`${p24.filter(r=>r.status==='Terminado').length} terminados` },
     { label:'Expedientes 2025', value: fmtInt(p25.length), sub:`${p25.filter(r=>r.status==='FINALIZADO').length} finalizados` },
     { label:'Expedientes 2026', value: fmtInt(p26.length), sub:`${p26.filter(r=>r.status==='FINALIZADO').length} finalizados` },
+    { label:'Importe 2025 (crédito RC)', value: fmt(sumAmount(p25)), sub: money(p25) },
+    { label:'Importe 2026 (crédito RC)', value: fmt(sumAmount(p26)), sub: money(p26) },
   ].map(k => `
     <div class="stat-card">
       <p class="text-xs text-gray-500">${k.label}</p>
@@ -1170,41 +1157,16 @@ function renderScorecard() {
       <p class="text-xs text-gray-400">${k.sub}</p>
     </div>`).join('');
 
-  /* PE doughnut */
-  const peByStatus = groupBy(pe, r => r.status);
-  const peLabels = Object.keys(peByStatus);
-  makeChart('chart-sc-pe','doughnut', peLabels,
-    [{ data: peLabels.map(s => peByStatus[s].length),
-       backgroundColor: peLabels.map(s => STATUS_COLOURS[s]||'#cbd5e1'), borderWidth:1 }],
-    { extra:{ plugins:{ legend:{ position:'bottom', labels:{ font:{size:10} } } } } }
-  );
-
-  /* P24 doughnut */
-  const p24ByStatus = groupBy(p24, r => r.status);
-  const p24Labels = Object.keys(p24ByStatus);
-  makeChart('chart-sc-p24','doughnut', p24Labels,
-    [{ data: p24Labels.map(s => p24ByStatus[s].length),
-       backgroundColor: p24Labels.map(s => STATUS_COLOURS[s]||'#cbd5e1'), borderWidth:1 }],
-    { extra:{ plugins:{ legend:{ position:'bottom', labels:{ font:{size:10} } } } } }
-  );
-
-  /* P25 doughnut */
-  const p25ByStatus = groupBy(p25, r => r.status);
-  const p25Labels = Object.keys(p25ByStatus);
-  makeChart('chart-sc-p25','doughnut', p25Labels,
-    [{ data: p25Labels.map(s => p25ByStatus[s].length),
-       backgroundColor: p25Labels.map(s => STATUS_COLOURS[s]||'#cbd5e1'), borderWidth:1 }],
-    { extra:{ plugins:{ legend:{ position:'bottom', labels:{ font:{size:10} } } } } }
-  );
-
-  /* P26 doughnut */
-  const p26ByStatus = groupBy(p26, r => r.status);
-  const p26Labels = Object.keys(p26ByStatus);
-  makeChart('chart-sc-p26','doughnut', p26Labels,
-    [{ data: p26Labels.map(s => p26ByStatus[s].length),
-       backgroundColor: p26Labels.map(s => STATUS_COLOURS[s]||'#cbd5e1'), borderWidth:1 }],
-    { extra:{ plugins:{ legend:{ position:'bottom', labels:{ font:{size:10} } } } } }
-  );
+  /* status doughnuts */
+  [['chart-sc-pe', pe], ['chart-sc-p24', p24], ['chart-sc-p25', p25], ['chart-sc-p26', p26]].forEach(([id, rows]) => {
+    const byStatus = groupBy(rows, r => r.status);
+    const labels = Object.keys(byStatus);
+    makeChart(id, 'doughnut', labels,
+      [{ data: labels.map(s => byStatus[s].length),
+         backgroundColor: labels.map(s => STATUS_COLOURS[s] || '#cbd5e1'), borderWidth: 1 }],
+      { extra: { plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } } } }
+    );
+  });
 
   /* PE commitments table */
   const sortedPe = applySort('sc-pe-table', pe);
@@ -1340,9 +1302,11 @@ async function init() {
     populateSelect('sc-filter-person',  allPersonsInv, '— elige —');
     populateSelect('da-filter-area',    allAreasInv, '— elige —');
 
-    /* header date */
-    document.getElementById('hdr-last-update').textContent =
-      `Datos cargados: ${new Date().toLocaleDateString('es-ES')}`;
+    /* header date: when the data last changed, not when the page loaded */
+    dataDate().then(d => {
+      document.getElementById('hdr-last-update').textContent =
+        d ? `Datos actualizados: ${d.toLocaleDateString('es-ES')}` : '';
+    });
 
     renderGlobalKPIs();
 
