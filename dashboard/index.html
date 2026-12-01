@@ -366,6 +366,7 @@
     <div class="bg-white rounded-2xl shadow p-5">
       <h3 class="font-semibold mb-3 text-gray-700">Estado de los expedientes — 2025 vs 2026 (%)</h3>
       <canvas id="chart-cmp-status" height="90"></canvas>
+      <p id="chart-cmp-status-note" class="text-xs text-amber-700 mt-2"></p>
     </div>
     <div class="grid md:grid-cols-2 gap-6">
       <div class="bg-white rounded-2xl shadow p-5">
@@ -473,6 +474,7 @@
         <p class="text-xs text-gray-500 mb-4">Porcentaje de expedientes de cada año, agrupados por avance. «En marcha» incluye ejecución, contratación, licitación, evaluación y concejalía propia.</p>
         <div id="da-years-kpi" class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4"></div>
         <canvas id="chart-da-years" height="70"></canvas>
+        <p id="chart-da-years-note" class="text-xs text-amber-700 mt-2"></p>
       </div>
       <div id="da-kpi-row" class="grid grid-cols-2 md:grid-cols-3 gap-4"></div>
       <div class="bg-white rounded-2xl shadow p-5">
@@ -690,6 +692,66 @@ function makeChart(id, type, labels, datasets, opts = {}) {
       ...opts.extra
     }
   });
+}
+
+/* Dark or white text, whichever reads better on a #rrggbb fill */
+const textOn = hex => {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  return r * 0.299 + g * 0.587 + b * 0.114 > 160 ? '#111827' : '#ffffff';
+};
+
+/* Writes each segment's count (dataset.counts) inside the bar, for charts that set plugins.segmentCounts.show */
+Chart.register({
+  id: 'segmentCounts',
+  afterDatasetsDraw(chart, _args, opts) {
+    if (!opts.show) return;
+    const { ctx } = chart;
+    ctx.save();
+    ctx.font = '600 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    chart.data.datasets.forEach((ds, i) => {
+      if (!chart.isDatasetVisible(i)) return;
+      chart.getDatasetMeta(i).data.forEach((bar, j) => {
+        const n = ds.counts?.[j];
+        if (!n || Math.abs(bar.x - bar.base) < ctx.measureText(fmtInt(n)).width + 8) return;
+        ctx.fillStyle = textOn(ds.backgroundColor);
+        ctx.fillText(fmtInt(n), (bar.x + bar.base) / 2, bar.y);
+      });
+    });
+    ctx.restore();
+  },
+});
+
+/* 100% stacked bar per year. 100 % of 5 records is not 100 % of 100, so the bars show each
+   year's total, the count in every segment, and a warning under the chart when a year is small. */
+function yearShareChart(id, byYear, groups) {
+  const years = Object.keys(byYear);
+  const tot = years.map(y => byYear[y].length);
+  makeChart(id, 'bar', years.map((y, i) => [y, `${fmtInt(tot[i])} exp.`]),
+    groups.map(([label, colour, test]) => {
+      const counts = years.map(y => byYear[y].filter(test).length);
+      return { label, counts, data: counts.map((c, i) => tot[i] ? c * 100 / tot[i] : 0),
+        backgroundColor: colour, borderColor: '#ffffff', borderWidth: 1 };
+    }),
+    { extra: {
+        indexAxis: 'y',
+        scales: { x: { stacked: true, max: 100, ticks: { callback: v => v + ' %' } }, y: { stacked: true } },
+        plugins: {
+          legend: { position: 'top' },
+          segmentCounts: { show: true },
+          tooltip: { callbacks: {
+            title: c => `${years[c[0].dataIndex]} · ${fmtInt(tot[c[0].dataIndex])} expedientes`,
+            label: c => ` ${c.dataset.label}: ${fmtInt(c.dataset.counts[c.dataIndex])} de ${fmtInt(tot[c.dataIndex])} (${Math.round(c.raw)} %)`,
+          } },
+        },
+      }
+    }
+  );
+  const small = years.filter((y, i) => tot[i] > 0 && tot[i] < 20);
+  document.getElementById(id + '-note').textContent = small.length
+    ? `Ojo, pocos expedientes: ${small.map(y => `en ${y} cada uno es un ${Math.round(100 / byYear[y].length)} % de su barra`).join('; ')}.`
+    : '';
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -1118,30 +1180,8 @@ function renderComparativa() {
   const all = [...r25, ...r26];
   const statuses = [...new Set(all.map(r => r.status))]
     .sort((a, b) => all.filter(r => r.status === b).length - all.filter(r => r.status === a).length);
-  const count = (rows, s) => rows.filter(r => r.status === s).length;
-  const pct = (rows, s) => rows.length ? count(rows, s) * 100 / rows.length : 0;
-  makeChart('chart-cmp-status', 'bar', ['2025', '2026'],
-    statuses.map(s => ({
-      label: s,
-      data: [pct(r25, s), pct(r26, s)],
-      counts: [count(r25, s), count(r26, s)],
-      backgroundColor: STATUS_COLOURS[s] || '#cbd5e1',
-      borderColor: '#ffffff', borderWidth: 1,
-    })),
-    { extra: {
-        indexAxis: 'y',
-        scales: {
-          x: { stacked: true, max: 100, ticks: { callback: v => v + ' %' } },
-          y: { stacked: true },
-        },
-        plugins: {
-          legend: { position: 'top' },
-          tooltip: { callbacks: { label: c =>
-            ` ${c.dataset.label}: ${c.raw.toFixed(1).replace('.', ',')} % (${c.dataset.counts[c.dataIndex]})` } },
-        },
-      }
-    }
-  );
+  yearShareChart('chart-cmp-status', { 2025: r25, 2026: r26 },
+    statuses.map(s => [s, STATUS_COLOURS[s] || '#cbd5e1', r => r.status === s]));
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -1234,7 +1274,7 @@ function renderArea() {
   const pctTxt = v => `${Math.round(v)} %`;
   const moving = y => pct(byYear[y], ['hecho', 'marcha']);
   document.getElementById('da-years-title').textContent = years.length > 1
-    ? `Hecho o en marcha: ${years.map(y => `${pctTxt(moving(y))} en ${y}`).join(' · ')}`
+    ? `Hecho o en marcha: ${years.map(y => `${pctTxt(moving(y))} en ${y} (de ${fmtInt(byYear[y].length)})`).join(' · ')}`
     : `Hecho o en marcha en ${years[0]}: ${pctTxt(moving(years[0]))}`;
   document.getElementById('da-years-kpi').innerHTML = years.map(y => {
     const list = byYear[y];
@@ -1246,24 +1286,8 @@ function renderArea() {
       <p class="text-xs text-gray-500">${done} hechos · ${run} en marcha</p>
     </div>`;
   }).join('');
-  makeChart('chart-da-years', 'bar', years.map(String),
-    BUCKETS.map(([k, label, colour]) => ({
-      label,
-      data: years.map(y => pct(byYear[y], [k])),
-      counts: years.map(y => byYear[y].filter(r => bucketOf(r.status) === k).length),
-      backgroundColor: colour, borderColor: '#ffffff', borderWidth: 1,
-    })),
-    { extra: {
-        indexAxis: 'y',
-        scales: { x: { stacked: true, max: 100, ticks: { callback: v => v + ' %' } }, y: { stacked: true } },
-        plugins: {
-          legend: { position: 'top' },
-          tooltip: { callbacks: { label: c =>
-            ` ${c.dataset.label}: ${Math.round(c.raw)} % (${c.dataset.counts[c.dataIndex]})` } },
-        },
-      }
-    }
-  );
+  yearShareChart('chart-da-years', byYear,
+    BUCKETS.map(([k, label, colour]) => [label, colour, r => bucketOf(r.status) === k]));
 
   if (yearBtn !== 'all') rows = rows.filter(r => String(r.year) === yearBtn);
 
